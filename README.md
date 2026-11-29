@@ -516,10 +516,10 @@ and `refcal_staleness.txt` (Tables 14 and 15).
 ## Trained weights
 
 The checkpoints behind these results are in a separate repository,
-[pulse2abp-checkpoints](https://github.com/mikeee666jue/pulse2abp-checkpoints): 17 files of about 70 MB,
-covering B1, M1, M3 and the flow-matching runs (Tables 1 and 3) and the general-model runs (Tables 6 to 11).
-The PaPaGei arms are not included, and the reference-model checkpoints (Tables 12 to 15) are not published
-yet. Pass a file to `--ckpt` in the commands below.
+[pulse2abp-checkpoints](https://github.com/mikeee666jue/pulse2abp-checkpoints): 28 files of 73 to 82 MB,
+covering B1, M1, M3 and the flow-matching runs (Tables 1 and 3), the general-model runs (Tables 6 to 11)
+and the reference-model runs (Tables 12 to 15). The PaPaGei arms are not included. Pass a file to `--ckpt`
+in the commands below.
 
 ## Run it
 
