@@ -166,8 +166,75 @@ def general_model():
                "twin alone", "twin others", "twin at step 60,000, alone", "twin at step 60,000, others", "copy", "line"], rows)
 
 
+def reference_model():
+    """Stage 3: a reading together with its PPG (results/refcal/). Regression: one prediction per segment."""
+    F = "refcal"
+
+    def row(d, key="metrics"):
+        m = d[key]
+        return [num(m[q]["mae"]) for q in QUANTITIES] + [num(m["hypo"]["auroc"], 3)]
+
+    def ref(run, name):
+        d = load(f"{F}/{run}/{name}")
+        assert d["n"] == 7200 and d["train_args"]["mode"] == "reg" and d["train_args"]["seed"] == 0, (run, name)
+        return d
+
+    rows = [["hold, no model", "the reading, shown unchanged"] + row(ref("r1_num", "fixed"), "hold"),
+            ["M3, diffusion (Table 3)", "1 reading"] + row(load("n7200_k19_s50/m3_s15k")),
+            ["g1_twin, regression (Table 7)", "1 reading"] + row(load("general/g1_twin/abp_from_ppg_cal"))]
+    for run, name, given in (("r1_num", "fixed", "1 reading"),
+                             ("r1_ppg", "fixed", "1 reading with its PPG"),
+                             ("r1_ppg", "fixed_numbers", "1 reading alone"),
+                             ("r1_ppg", "none", "no reading"),
+                             ("r1_ppg_noattn", "fixed", "1 reading with its PPG"),
+                             ("r1_ppg_robust", "fixed", "1 reading with its PPG"),
+                             ("r3_num", "fixed_n1", "1 reading"), ("r3_num", "fixed_n2", "2 readings"),
+                             ("r3_num", "fixed", "3 readings"),
+                             ("r3_ppg", "fixed_n1", "1 reading with its PPG"),
+                             ("r3_ppg", "fixed_n2", "2 readings with their PPGs"),
+                             ("r3_ppg", "fixed", "3 readings with their PPGs"),
+                             ("r3_ppg", "fixed_numbers", "3 readings alone")):
+        rows.append([f"`{run}`", given] + row(ref(run, name)))
+    table("Table 12. A reading together with its PPG: the 7,200 test segments and readings of Table 3, "
+          "one prediction per segment (mmHg)",
+          ["Model", "Given", "SBP MAE", "DBP MAE", "MAP MAE", "Hypotension AUROC"], rows, text_columns=2)
+
+    rows = []
+    for run in ("r1_num", "r1_ppg", "r1_ppg_noattn", "r1_ppg_robust", "r3_num", "r3_ppg"):
+        rows.append([f"`{run}`"] + [num(ref(run, name)["metrics"]["map"]["mae"]) for name in ("fixed", "none", "other", "far", "noise8")])
+    table("Table 13. The same models when the reading should not be trusted, each given all of its references: MAP MAE (mmHg)",
+          ["Model", "as trained", "no reading (`--cal none`)", "another patient's (`--cal other`)",
+           "most different of the same patient (`--cal far`)", "8 mmHg error (`--cal-noise 8`)"], rows)
+
+    gaps = (1, 3, 6, 15, 30, 60, 120, 240)
+    ages = ["10 s", "30 s", "1 min", "2.5 min", "5 min", "10 min", "20 min", "40 min"]
+    models = (("`r1_num`: reading", "r1_num", ""), ("`r1_ppg`: reading with its PPG", "r1_ppg", ""),
+              ("`p1_num_noage`: reading, age not given", "p1_num_noage", ""),
+              ("`p1_num`: reading", "p1_num", ""), ("`p1_ppg`: reading with its PPG", "p1_ppg", ""),
+              ("`p3_num`: newest reading alone", "p3_num", ""), ("`p3_num`: three readings", "p3_num", "_r3"),
+              ("`p3_ppg`: newest pair alone", "p3_ppg", ""), ("`p3_ppg`: three pairs", "p3_ppg", "_r3"))
+    for number, q in ((14, "map"), (15, "sbp")):
+        past = lambda run, g, tag="": load(f"{F}/{run}/past_g{g}{tag}")
+        base = [past("p1_ppg", g) for g in gaps]
+        for d, g in zip(base, gaps):
+            assert d["config"]["gap"] == g and abs(d["age_min"]["median"] * 6 - g) < 0.5, g
+        rows = [["segments scored"] + [f"{d['n']:,}" for d in base],
+                ["hold: the reading shown unchanged, no model"] + [num(d["hold"][q]["mae"]) for d in base],
+                ["no reading (`p1_ppg` given none)"] + [num(past("p1_ppg", g, "_blind")["metrics"][q]["mae"]) for g in gaps]]
+        for label, run, tag in models:
+            cells_ = []
+            for d0, g in zip(base, gaps):
+                d = past(run, g, tag)
+                assert d["n"] == d0["n"] and abs(d["hold"][q]["mae"] - d0["hold"][q]["mae"]) < 1e-6, (run, g)
+                cells_.append(num(d["metrics"][q]["mae"]))
+            rows.append([label] + cells_)
+        table(f"Table {number}. How fast a reading goes stale: {q.upper()} MAE by the age of the newest reading, "
+              "readings from the past only (mmHg)", ["Age of the newest reading, at least"] + ages, rows)
+
+
 if __name__ == "__main__":
     first_round()
     second_round()
     input_tests()
     general_model()
+    reference_model()

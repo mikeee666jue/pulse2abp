@@ -1,0 +1,506 @@
+Reference model (a reading together with its PPG), references drawn at random from the same patient.
+The 7,200 test segments of Table 3; the first reading of every segment is the one M3 was given.
+The reference models are regressions: one prediction per segment, so only the point error is compared.
+Each "A minus B" line is a difference on the same test segments with a 95% interval from a bootstrap
+over the 144 test patients (1,000 resamples). Units are mmHg.
+The scripts read the saved predictions (*.npz) and the patient codes, which are not in this repository.
+
+Names: <run> alone is the run given all of its references as trained. "readings_alone" = the same
+weights given the readings without their PPG. "_1", "_2", "_3" = a three-reference run given that many.
+"hold" = the reading shown unchanged, no model. "M3" = m3_s15k of Table 3. "twin_cal" = g1_twin of
+Table 7 given the calibration reading.
+
+===== 1. The control: does the readings-only model reproduce the earlier models that get a reading? =====
+
+$ python scripts/steps_compare.py --data results/ids --files M3=results/n7200_k19_s50/m3_s15k.npz r1_num=results/refcal/r1_num/fixed.npz r1_ppg=results/refcal/r1_ppg/fixed.npz
+
+SBP: 7200 segments from 144 patients
+           M3, 19 draws: MAE 11.53  mean error -0.93  CRPS  8.02  coverage 0.869 (nominal 0.90)  width  46.1  mean draw SD 12.31  error SD 14.71
+       r1_num, 1 draws: MAE 11.97  mean error -4.29
+       r1_ppg, 1 draws: MAE  9.11  mean error -2.80
+   r1_num minus M3: MAE +0.443 [+0.127, +0.804]
+   r1_ppg minus M3: MAE -2.422 [-2.954, -1.941]
+
+DBP: 7200 segments from 144 patients
+           M3, 19 draws: MAE  6.38  mean error -0.26  CRPS  4.47  coverage 0.878 (nominal 0.90)  width  26.7  mean draw SD  7.09  error SD  8.32
+       r1_num, 1 draws: MAE  6.34  mean error +0.16
+       r1_ppg, 1 draws: MAE  4.98  mean error +0.57
+   r1_num minus M3: MAE -0.046 [-0.143, +0.046]
+   r1_ppg minus M3: MAE -1.401 [-1.662, -1.116]
+
+MAP: 7200 segments from 144 patients
+           M3, 19 draws: MAE  7.87  mean error -0.25  CRPS  5.49  coverage 0.870 (nominal 0.90)  width  31.8  mean draw SD  8.49  error SD 10.13
+       r1_num, 1 draws: MAE  7.80  mean error -0.94
+       r1_ppg, 1 draws: MAE  5.99  mean error -0.26
+   r1_num minus M3: MAE -0.066 [-0.164, +0.040]
+   r1_ppg minus M3: MAE -1.878 [-2.227, -1.533]
+
+$ python scripts/steps_compare.py --data results/ids --files twin_cal=results/general/g1_twin/abp_from_ppg_cal.npz r1_num=results/refcal/r1_num/fixed.npz
+
+SBP: 7200 segments from 144 patients
+     twin_cal, 1 draws: MAE 11.83  mean error -4.17
+       r1_num, 1 draws: MAE 11.97  mean error -4.29
+   r1_num minus twin_cal: MAE +0.137 [-0.039, +0.321]
+
+DBP: 7200 segments from 144 patients
+     twin_cal, 1 draws: MAE  6.23  mean error +0.16
+       r1_num, 1 draws: MAE  6.34  mean error +0.16
+   r1_num minus twin_cal: MAE +0.107 [+0.024, +0.191]
+
+MAP: 7200 segments from 144 patients
+     twin_cal, 1 draws: MAE  7.74  mean error -0.82
+       r1_num, 1 draws: MAE  7.80  mean error -0.94
+   r1_num minus twin_cal: MAE +0.063 [-0.015, +0.139]
+
+===== 2. What the reference PPG adds: every run against the readings-only control r1_num =====
+
+$ python scripts/steps_compare.py --data results/ids --files r1_num=results/refcal/r1_num/fixed.npz r1_ppg=results/refcal/r1_ppg/fixed.npz r1_ppg_readings_alone=results/refcal/r1_ppg/fixed_numbers.npz r1_ppg_noattn=results/refcal/r1_ppg_noattn/fixed.npz r3_num_1=results/refcal/r3_num/fixed_n1.npz r3_num_2=results/refcal/r3_num/fixed_n2.npz r3_num_3=results/refcal/r3_num/fixed.npz hold=results/refcal/r1_num/fixed_hold.npz
+
+SBP: 7200 segments from 144 patients
+       r1_num, 1 draws: MAE 11.97  mean error -4.29
+       r1_ppg, 1 draws: MAE  9.11  mean error -2.80
+   r1_ppg_readings_alone, 1 draws: MAE 11.68  mean error -3.33
+   r1_ppg_noattn, 1 draws: MAE  9.24  mean error -3.09
+     r3_num_1, 1 draws: MAE 12.03  mean error -4.51
+     r3_num_2, 1 draws: MAE 11.52  mean error -4.50
+     r3_num_3, 1 draws: MAE 11.31  mean error -4.42
+         hold, 1 draws: MAE 15.49  mean error +0.28
+   r1_ppg minus r1_num: MAE -2.865 [-3.323, -2.413]
+   r1_ppg_readings_alone minus r1_num: MAE -0.287 [-0.494, -0.071]
+   r1_ppg_noattn minus r1_num: MAE -2.733 [-3.200, -2.304]
+   r3_num_1 minus r1_num: MAE +0.057 [-0.075, +0.188]
+   r3_num_2 minus r1_num: MAE -0.448 [-0.576, -0.313]
+   r3_num_3 minus r1_num: MAE -0.665 [-0.807, -0.523]
+   hold minus r1_num: MAE +3.520 [+2.739, +4.242]
+
+DBP: 7200 segments from 144 patients
+       r1_num, 1 draws: MAE  6.34  mean error +0.16
+       r1_ppg, 1 draws: MAE  4.98  mean error +0.57
+   r1_ppg_readings_alone, 1 draws: MAE  6.22  mean error +0.19
+   r1_ppg_noattn, 1 draws: MAE  5.01  mean error +0.53
+     r3_num_1, 1 draws: MAE  6.35  mean error +0.20
+     r3_num_2, 1 draws: MAE  5.97  mean error +0.20
+     r3_num_3, 1 draws: MAE  5.81  mean error +0.16
+         hold, 1 draws: MAE  8.12  mean error +0.08
+   r1_ppg minus r1_num: MAE -1.355 [-1.613, -1.088]
+   r1_ppg_readings_alone minus r1_num: MAE -0.113 [-0.234, +0.021]
+   r1_ppg_noattn minus r1_num: MAE -1.328 [-1.581, -1.066]
+   r3_num_1 minus r1_num: MAE +0.007 [-0.059, +0.075]
+   r3_num_2 minus r1_num: MAE -0.370 [-0.450, -0.286]
+   r3_num_3 minus r1_num: MAE -0.523 [-0.624, -0.428]
+   hold minus r1_num: MAE +1.777 [+1.389, +2.157]
+
+MAP: 7200 segments from 144 patients
+       r1_num, 1 draws: MAE  7.80  mean error -0.94
+       r1_ppg, 1 draws: MAE  5.99  mean error -0.26
+   r1_ppg_readings_alone, 1 draws: MAE  7.71  mean error -0.65
+   r1_ppg_noattn, 1 draws: MAE  6.05  mean error -0.31
+     r3_num_1, 1 draws: MAE  7.80  mean error -0.95
+     r3_num_2, 1 draws: MAE  7.46  mean error -0.96
+     r3_num_3, 1 draws: MAE  7.29  mean error -0.97
+         hold, 1 draws: MAE 11.12  mean error +0.18
+   r1_ppg minus r1_num: MAE -1.812 [-2.140, -1.496]
+   r1_ppg_readings_alone minus r1_num: MAE -0.093 [-0.219, +0.035]
+   r1_ppg_noattn minus r1_num: MAE -1.751 [-2.071, -1.432]
+   r3_num_1 minus r1_num: MAE -0.004 [-0.091, +0.084]
+   r3_num_2 minus r1_num: MAE -0.346 [-0.430, -0.262]
+   r3_num_3 minus r1_num: MAE -0.515 [-0.610, -0.419]
+   hold minus r1_num: MAE +3.317 [+2.758, +3.882]
+
+===== 3. Against the one-pair model r1_ppg: no attention path, more pairs, the robust variant =====
+
+$ python scripts/steps_compare.py --data results/ids --files r1_ppg=results/refcal/r1_ppg/fixed.npz r1_ppg_noattn=results/refcal/r1_ppg_noattn/fixed.npz r3_ppg_1=results/refcal/r3_ppg/fixed_n1.npz r3_ppg_2=results/refcal/r3_ppg/fixed_n2.npz r3_ppg_3=results/refcal/r3_ppg/fixed.npz r1_ppg_robust=results/refcal/r1_ppg_robust/fixed.npz
+
+SBP: 7200 segments from 144 patients
+       r1_ppg, 1 draws: MAE  9.11  mean error -2.80
+   r1_ppg_noattn, 1 draws: MAE  9.24  mean error -3.09
+     r3_ppg_1, 1 draws: MAE  9.00  mean error -2.54
+     r3_ppg_2, 1 draws: MAE  8.36  mean error -2.70
+     r3_ppg_3, 1 draws: MAE  8.00  mean error -2.63
+   r1_ppg_robust, 1 draws: MAE  9.41  mean error -2.98
+   r1_ppg_noattn minus r1_ppg: MAE +0.132 [+0.052, +0.205]
+   r3_ppg_1 minus r1_ppg: MAE -0.108 [-0.213, -0.002]
+   r3_ppg_2 minus r1_ppg: MAE -0.742 [-0.868, -0.606]
+   r3_ppg_3 minus r1_ppg: MAE -1.111 [-1.257, -0.965]
+   r1_ppg_robust minus r1_ppg: MAE +0.308 [+0.141, +0.483]
+
+DBP: 7200 segments from 144 patients
+       r1_ppg, 1 draws: MAE  4.98  mean error +0.57
+   r1_ppg_noattn, 1 draws: MAE  5.01  mean error +0.53
+     r3_ppg_1, 1 draws: MAE  4.92  mean error +0.50
+     r3_ppg_2, 1 draws: MAE  4.50  mean error +0.53
+     r3_ppg_3, 1 draws: MAE  4.31  mean error +0.58
+   r1_ppg_robust, 1 draws: MAE  5.54  mean error +0.64
+   r1_ppg_noattn minus r1_ppg: MAE +0.027 [-0.016, +0.073]
+   r3_ppg_1 minus r1_ppg: MAE -0.060 [-0.112, -0.006]
+   r3_ppg_2 minus r1_ppg: MAE -0.484 [-0.561, -0.404]
+   r3_ppg_3 minus r1_ppg: MAE -0.674 [-0.760, -0.578]
+   r1_ppg_robust minus r1_ppg: MAE +0.556 [+0.346, +0.779]
+
+MAP: 7200 segments from 144 patients
+       r1_ppg, 1 draws: MAE  5.99  mean error -0.26
+   r1_ppg_noattn, 1 draws: MAE  6.05  mean error -0.31
+     r3_ppg_1, 1 draws: MAE  5.96  mean error -0.22
+     r3_ppg_2, 1 draws: MAE  5.48  mean error -0.22
+     r3_ppg_3, 1 draws: MAE  5.23  mean error -0.14
+   r1_ppg_robust, 1 draws: MAE  6.40  mean error -0.15
+   r1_ppg_noattn minus r1_ppg: MAE +0.060 [+0.008, +0.111]
+   r3_ppg_1 minus r1_ppg: MAE -0.029 [-0.093, +0.041]
+   r3_ppg_2 minus r1_ppg: MAE -0.510 [-0.600, -0.414]
+   r3_ppg_3 minus r1_ppg: MAE -0.761 [-0.861, -0.654]
+   r1_ppg_robust minus r1_ppg: MAE +0.409 [+0.219, +0.606]
+
+===== 4. Three readings: with their PPGs against without =====
+
+$ python scripts/steps_compare.py --data results/ids --files r3_num=results/refcal/r3_num/fixed.npz r3_ppg=results/refcal/r3_ppg/fixed.npz r3_ppg_readings_alone=results/refcal/r3_ppg/fixed_numbers.npz
+
+SBP: 7200 segments from 144 patients
+       r3_num, 1 draws: MAE 11.31  mean error -4.42
+       r3_ppg, 1 draws: MAE  8.00  mean error -2.63
+   r3_ppg_readings_alone, 1 draws: MAE 10.99  mean error -3.13
+   r3_ppg minus r3_num: MAE -3.311 [-3.798, -2.841]
+   r3_ppg_readings_alone minus r3_num: MAE -0.320 [-0.586, -0.055]
+
+DBP: 7200 segments from 144 patients
+       r3_num, 1 draws: MAE  5.81  mean error +0.16
+       r3_ppg, 1 draws: MAE  4.31  mean error +0.58
+   r3_ppg_readings_alone, 1 draws: MAE  5.77  mean error +0.32
+   r3_ppg minus r3_num: MAE -1.506 [-1.775, -1.254]
+   r3_ppg_readings_alone minus r3_num: MAE -0.042 [-0.168, +0.095]
+
+MAP: 7200 segments from 144 patients
+       r3_num, 1 draws: MAE  7.29  mean error -0.97
+       r3_ppg, 1 draws: MAE  5.23  mean error -0.14
+   r3_ppg_readings_alone, 1 draws: MAE  7.23  mean error -0.48
+   r3_ppg minus r3_num: MAE -2.057 [-2.394, -1.747]
+   r3_ppg_readings_alone minus r3_num: MAE -0.054 [-0.212, +0.105]
+
+===== 5. Readings that should not be trusted =====
+none = no reference given; other = another patient's reading (and its PPG); far = the most different
+reading of the same patient; noise8 = the reading with Gaussian error of 8 mmHg SD.
+
+$ python scripts/steps_compare.py --data results/ids --files r1_num_none=results/refcal/r1_num/none.npz r1_num_other=results/refcal/r1_num/other.npz
+
+SBP: 7200 segments from 144 patients
+   r1_num_none, 1 draws: MAE 13.06  mean error -4.75
+   r1_num_other, 1 draws: MAE 14.13  mean error -4.69
+   r1_num_other minus r1_num_none: MAE +1.071 [+0.859, +1.283]
+
+DBP: 7200 segments from 144 patients
+   r1_num_none, 1 draws: MAE  8.20  mean error -0.18
+   r1_num_other, 1 draws: MAE  9.73  mean error -0.25
+   r1_num_other minus r1_num_none: MAE +1.528 [+1.304, +1.764]
+
+MAP: 7200 segments from 144 patients
+   r1_num_none, 1 draws: MAE  9.21  mean error -1.06
+   r1_num_other, 1 draws: MAE 10.37  mean error -1.31
+   r1_num_other minus r1_num_none: MAE +1.160 [+0.964, +1.366]
+
+$ python scripts/steps_compare.py --data results/ids --files r1_num_fixed=results/refcal/r1_num/fixed.npz r1_num_far=results/refcal/r1_num/far.npz r1_num_noise8=results/refcal/r1_num/noise8.npz
+
+SBP: 7200 segments from 144 patients
+   r1_num_fixed, 1 draws: MAE 11.97  mean error -4.29
+   r1_num_far, 1 draws: MAE 18.15  mean error -0.98
+   r1_num_noise8, 1 draws: MAE 12.19  mean error -4.05
+   r1_num_far minus r1_num_fixed: MAE +6.179 [+5.286, +7.090]
+   r1_num_noise8 minus r1_num_fixed: MAE +0.214 [+0.138, +0.291]
+
+DBP: 7200 segments from 144 patients
+   r1_num_fixed, 1 draws: MAE  6.34  mean error +0.16
+   r1_num_far, 1 draws: MAE 11.76  mean error +2.24
+   r1_num_noise8, 1 draws: MAE  7.92  mean error -0.19
+   r1_num_far minus r1_num_fixed: MAE +5.424 [+4.831, +5.987]
+   r1_num_noise8 minus r1_num_fixed: MAE +1.586 [+1.436, +1.727]
+
+MAP: 7200 segments from 144 patients
+   r1_num_fixed, 1 draws: MAE  7.80  mean error -0.94
+   r1_num_far, 1 draws: MAE 13.71  mean error +1.68
+   r1_num_noise8, 1 draws: MAE  8.58  mean error -1.12
+   r1_num_far minus r1_num_fixed: MAE +5.905 [+5.303, +6.465]
+   r1_num_noise8 minus r1_num_fixed: MAE +0.773 [+0.656, +0.890]
+
+$ python scripts/steps_compare.py --data results/ids --files r1_ppg_none=results/refcal/r1_ppg/none.npz r1_ppg_other=results/refcal/r1_ppg/other.npz
+
+SBP: 7200 segments from 144 patients
+   r1_ppg_none, 1 draws: MAE 12.70  mean error -3.71
+   r1_ppg_other, 1 draws: MAE 15.64  mean error -2.21
+   r1_ppg_other minus r1_ppg_none: MAE +2.937 [+2.490, +3.362]
+
+DBP: 7200 segments from 144 patients
+   r1_ppg_none, 1 draws: MAE  7.86  mean error +0.10
+   r1_ppg_other, 1 draws: MAE 10.18  mean error +0.72
+   r1_ppg_other minus r1_ppg_none: MAE +2.320 [+2.040, +2.619]
+
+MAP: 7200 segments from 144 patients
+   r1_ppg_none, 1 draws: MAE  8.99  mean error -0.70
+   r1_ppg_other, 1 draws: MAE 11.35  mean error +0.10
+   r1_ppg_other minus r1_ppg_none: MAE +2.361 [+2.046, +2.689]
+
+$ python scripts/steps_compare.py --data results/ids --files r1_ppg_fixed=results/refcal/r1_ppg/fixed.npz r1_ppg_far=results/refcal/r1_ppg/far.npz r1_ppg_noise8=results/refcal/r1_ppg/noise8.npz
+
+SBP: 7200 segments from 144 patients
+   r1_ppg_fixed, 1 draws: MAE  9.11  mean error -2.80
+   r1_ppg_far, 1 draws: MAE 12.75  mean error -1.93
+   r1_ppg_noise8, 1 draws: MAE  9.91  mean error -2.68
+   r1_ppg_far minus r1_ppg_fixed: MAE +3.641 [+2.951, +4.318]
+   r1_ppg_noise8 minus r1_ppg_fixed: MAE +0.800 [+0.696, +0.907]
+
+DBP: 7200 segments from 144 patients
+   r1_ppg_fixed, 1 draws: MAE  4.98  mean error +0.57
+   r1_ppg_far, 1 draws: MAE  8.31  mean error +1.82
+   r1_ppg_noise8, 1 draws: MAE  7.23  mean error +0.25
+   r1_ppg_far minus r1_ppg_fixed: MAE +3.328 [+2.731, +3.873]
+   r1_ppg_noise8 minus r1_ppg_fixed: MAE +2.248 [+2.088, +2.394]
+
+MAP: 7200 segments from 144 patients
+   r1_ppg_fixed, 1 draws: MAE  5.99  mean error -0.26
+   r1_ppg_far, 1 draws: MAE  9.39  mean error +0.89
+   r1_ppg_noise8, 1 draws: MAE  7.39  mean error -0.53
+   r1_ppg_far minus r1_ppg_fixed: MAE +3.402 [+2.820, +3.940]
+   r1_ppg_noise8 minus r1_ppg_fixed: MAE +1.396 [+1.263, +1.524]
+
+$ python scripts/steps_compare.py --data results/ids --files r1_ppg_robust_none=results/refcal/r1_ppg_robust/none.npz r1_ppg_robust_other=results/refcal/r1_ppg_robust/other.npz
+
+SBP: 7200 segments from 144 patients
+   r1_ppg_robust_none, 1 draws: MAE 12.74  mean error -3.44
+   r1_ppg_robust_other, 1 draws: MAE 13.80  mean error -3.02
+   r1_ppg_robust_other minus r1_ppg_robust_none: MAE +1.062 [+0.825, +1.307]
+
+DBP: 7200 segments from 144 patients
+   r1_ppg_robust_none, 1 draws: MAE  7.88  mean error +0.32
+   r1_ppg_robust_other, 1 draws: MAE  8.60  mean error +0.72
+   r1_ppg_robust_other minus r1_ppg_robust_none: MAE +0.723 [+0.588, +0.864]
+
+MAP: 7200 segments from 144 patients
+   r1_ppg_robust_none, 1 draws: MAE  9.03  mean error -0.41
+   r1_ppg_robust_other, 1 draws: MAE  9.78  mean error -0.02
+   r1_ppg_robust_other minus r1_ppg_robust_none: MAE +0.751 [+0.587, +0.922]
+
+$ python scripts/steps_compare.py --data results/ids --files r1_ppg_robust_fixed=results/refcal/r1_ppg_robust/fixed.npz r1_ppg_robust_far=results/refcal/r1_ppg_robust/far.npz r1_ppg_robust_noise8=results/refcal/r1_ppg_robust/noise8.npz
+
+SBP: 7200 segments from 144 patients
+   r1_ppg_robust_fixed, 1 draws: MAE  9.41  mean error -2.98
+   r1_ppg_robust_far, 1 draws: MAE 12.55  mean error -2.23
+   r1_ppg_robust_noise8, 1 draws: MAE  9.94  mean error -2.84
+   r1_ppg_robust_far minus r1_ppg_robust_fixed: MAE +3.138 [+2.609, +3.691]
+   r1_ppg_robust_noise8 minus r1_ppg_robust_fixed: MAE +0.525 [+0.445, +0.611]
+
+DBP: 7200 segments from 144 patients
+   r1_ppg_robust_fixed, 1 draws: MAE  5.54  mean error +0.64
+   r1_ppg_robust_far, 1 draws: MAE  7.97  mean error +1.49
+   r1_ppg_robust_noise8, 1 draws: MAE  6.37  mean error +0.42
+   r1_ppg_robust_far minus r1_ppg_robust_fixed: MAE +2.427 [+2.019, +2.828]
+   r1_ppg_robust_noise8 minus r1_ppg_robust_fixed: MAE +0.831 [+0.726, +0.937]
+
+MAP: 7200 segments from 144 patients
+   r1_ppg_robust_fixed, 1 draws: MAE  6.40  mean error -0.15
+   r1_ppg_robust_far, 1 draws: MAE  9.16  mean error +0.77
+   r1_ppg_robust_noise8, 1 draws: MAE  7.04  mean error -0.26
+   r1_ppg_robust_far minus r1_ppg_robust_fixed: MAE +2.760 [+2.316, +3.182]
+   r1_ppg_robust_noise8 minus r1_ppg_robust_fixed: MAE +0.643 [+0.556, +0.729]
+
+$ python scripts/steps_compare.py --data results/ids --files r3_num_none=results/refcal/r3_num/none.npz r3_num_other=results/refcal/r3_num/other.npz
+
+SBP: 7200 segments from 144 patients
+   r3_num_none, 1 draws: MAE 13.17  mean error -5.08
+   r3_num_other, 1 draws: MAE 14.27  mean error -4.76
+   r3_num_other minus r3_num_none: MAE +1.103 [+0.908, +1.297]
+
+DBP: 7200 segments from 144 patients
+   r3_num_none, 1 draws: MAE  8.24  mean error -0.12
+   r3_num_other, 1 draws: MAE  9.84  mean error -0.29
+   r3_num_other minus r3_num_none: MAE +1.600 [+1.355, +1.850]
+
+MAP: 7200 segments from 144 patients
+   r3_num_none, 1 draws: MAE  9.25  mean error -1.15
+   r3_num_other, 1 draws: MAE 10.48  mean error -1.36
+   r3_num_other minus r3_num_none: MAE +1.237 [+1.022, +1.453]
+
+$ python scripts/steps_compare.py --data results/ids --files r3_num_fixed=results/refcal/r3_num/fixed.npz r3_num_far=results/refcal/r3_num/far.npz r3_num_noise8=results/refcal/r3_num/noise8.npz
+
+SBP: 7200 segments from 144 patients
+   r3_num_fixed, 1 draws: MAE 11.31  mean error -4.42
+   r3_num_far, 1 draws: MAE 19.58  mean error -0.29
+   r3_num_noise8, 1 draws: MAE 11.43  mean error -4.31
+   r3_num_far minus r3_num_fixed: MAE +8.277 [+7.425, +9.214]
+   r3_num_noise8 minus r3_num_fixed: MAE +0.124 [+0.075, +0.176]
+
+DBP: 7200 segments from 144 patients
+   r3_num_fixed, 1 draws: MAE  5.81  mean error +0.16
+   r3_num_far, 1 draws: MAE 12.17  mean error +1.86
+   r3_num_noise8, 1 draws: MAE  6.59  mean error -0.05
+   r3_num_far minus r3_num_fixed: MAE +6.356 [+5.820, +6.936]
+   r3_num_noise8 minus r3_num_fixed: MAE +0.771 [+0.676, +0.868]
+
+MAP: 7200 segments from 144 patients
+   r3_num_fixed, 1 draws: MAE  7.29  mean error -0.97
+   r3_num_far, 1 draws: MAE 14.50  mean error +1.67
+   r3_num_noise8, 1 draws: MAE  7.64  mean error -1.09
+   r3_num_far minus r3_num_fixed: MAE +7.215 [+6.586, +7.852]
+   r3_num_noise8 minus r3_num_fixed: MAE +0.354 [+0.279, +0.425]
+
+$ python scripts/steps_compare.py --data results/ids --files r3_ppg_none=results/refcal/r3_ppg/none.npz r3_ppg_other=results/refcal/r3_ppg/other.npz
+
+SBP: 7200 segments from 144 patients
+   r3_ppg_none, 1 draws: MAE 12.74  mean error -3.47
+   r3_ppg_other, 1 draws: MAE 16.20  mean error -2.00
+   r3_ppg_other minus r3_ppg_none: MAE +3.467 [+3.002, +3.911]
+
+DBP: 7200 segments from 144 patients
+   r3_ppg_none, 1 draws: MAE  7.86  mean error +0.32
+   r3_ppg_other, 1 draws: MAE 10.46  mean error +0.74
+   r3_ppg_other minus r3_ppg_none: MAE +2.603 [+2.299, +2.927]
+
+MAP: 7200 segments from 144 patients
+   r3_ppg_none, 1 draws: MAE  9.04  mean error -0.53
+   r3_ppg_other, 1 draws: MAE 11.72  mean error +0.28
+   r3_ppg_other minus r3_ppg_none: MAE +2.682 [+2.337, +3.048]
+
+$ python scripts/steps_compare.py --data results/ids --files r3_ppg_fixed=results/refcal/r3_ppg/fixed.npz r3_ppg_far=results/refcal/r3_ppg/far.npz r3_ppg_noise8=results/refcal/r3_ppg/noise8.npz
+
+SBP: 7200 segments from 144 patients
+   r3_ppg_fixed, 1 draws: MAE  8.00  mean error -2.63
+   r3_ppg_far, 1 draws: MAE 12.82  mean error -1.95
+   r3_ppg_noise8, 1 draws: MAE  8.55  mean error -2.68
+   r3_ppg_far minus r3_ppg_fixed: MAE +4.827 [+4.129, +5.575]
+   r3_ppg_noise8 minus r3_ppg_fixed: MAE +0.552 [+0.478, +0.629]
+
+DBP: 7200 segments from 144 patients
+   r3_ppg_fixed, 1 draws: MAE  4.31  mean error +0.58
+   r3_ppg_far, 1 draws: MAE  8.07  mean error +1.66
+   r3_ppg_noise8, 1 draws: MAE  5.51  mean error +0.48
+   r3_ppg_far minus r3_ppg_fixed: MAE +3.759 [+3.190, +4.303]
+   r3_ppg_noise8 minus r3_ppg_fixed: MAE +1.205 [+1.109, +1.310]
+
+MAP: 7200 segments from 144 patients
+   r3_ppg_fixed, 1 draws: MAE  5.23  mean error -0.14
+   r3_ppg_far, 1 draws: MAE  9.34  mean error +0.90
+   r3_ppg_noise8, 1 draws: MAE  5.99  mean error -0.25
+   r3_ppg_far minus r3_ppg_fixed: MAE +4.114 [+3.523, +4.660]
+   r3_ppg_noise8 minus r3_ppg_fixed: MAE +0.761 [+0.681, +0.837]
+
+===== 6. The robust variant against r1_ppg, test by test =====
+
+$ python scripts/steps_compare.py --data results/ids --files r1_ppg_none=results/refcal/r1_ppg/none.npz r1_ppg_robust_none=results/refcal/r1_ppg_robust/none.npz
+
+SBP: 7200 segments from 144 patients
+   r1_ppg_none, 1 draws: MAE 12.70  mean error -3.71
+   r1_ppg_robust_none, 1 draws: MAE 12.74  mean error -3.44
+   r1_ppg_robust_none minus r1_ppg_none: MAE +0.037 [-0.114, +0.193]
+
+DBP: 7200 segments from 144 patients
+   r1_ppg_none, 1 draws: MAE  7.86  mean error +0.10
+   r1_ppg_robust_none, 1 draws: MAE  7.88  mean error +0.32
+   r1_ppg_robust_none minus r1_ppg_none: MAE +0.019 [-0.092, +0.127]
+
+MAP: 7200 segments from 144 patients
+   r1_ppg_none, 1 draws: MAE  8.99  mean error -0.70
+   r1_ppg_robust_none, 1 draws: MAE  9.03  mean error -0.41
+   r1_ppg_robust_none minus r1_ppg_none: MAE +0.040 [-0.070, +0.151]
+
+$ python scripts/steps_compare.py --data results/ids --files r1_ppg_other=results/refcal/r1_ppg/other.npz r1_ppg_robust_other=results/refcal/r1_ppg_robust/other.npz
+
+SBP: 7200 segments from 144 patients
+   r1_ppg_other, 1 draws: MAE 15.64  mean error -2.21
+   r1_ppg_robust_other, 1 draws: MAE 13.80  mean error -3.02
+   r1_ppg_robust_other minus r1_ppg_other: MAE -1.838 [-2.100, -1.576]
+
+DBP: 7200 segments from 144 patients
+   r1_ppg_other, 1 draws: MAE 10.18  mean error +0.72
+   r1_ppg_robust_other, 1 draws: MAE  8.60  mean error +0.72
+   r1_ppg_robust_other minus r1_ppg_other: MAE -1.578 [-1.758, -1.385]
+
+MAP: 7200 segments from 144 patients
+   r1_ppg_other, 1 draws: MAE 11.35  mean error +0.10
+   r1_ppg_robust_other, 1 draws: MAE  9.78  mean error -0.02
+   r1_ppg_robust_other minus r1_ppg_other: MAE -1.570 [-1.764, -1.362]
+
+$ python scripts/steps_compare.py --data results/ids --files r1_ppg_far=results/refcal/r1_ppg/far.npz r1_ppg_robust_far=results/refcal/r1_ppg_robust/far.npz
+
+SBP: 7200 segments from 144 patients
+   r1_ppg_far, 1 draws: MAE 12.75  mean error -1.93
+   r1_ppg_robust_far, 1 draws: MAE 12.55  mean error -2.23
+   r1_ppg_robust_far minus r1_ppg_far: MAE -0.195 [-0.522, +0.158]
+
+DBP: 7200 segments from 144 patients
+   r1_ppg_far, 1 draws: MAE  8.31  mean error +1.82
+   r1_ppg_robust_far, 1 draws: MAE  7.97  mean error +1.49
+   r1_ppg_robust_far minus r1_ppg_far: MAE -0.344 [-0.698, +0.015]
+
+MAP: 7200 segments from 144 patients
+   r1_ppg_far, 1 draws: MAE  9.39  mean error +0.89
+   r1_ppg_robust_far, 1 draws: MAE  9.16  mean error +0.77
+   r1_ppg_robust_far minus r1_ppg_far: MAE -0.233 [-0.528, +0.073]
+
+$ python scripts/steps_compare.py --data results/ids --files r1_ppg_noise8=results/refcal/r1_ppg/noise8.npz r1_ppg_robust_noise8=results/refcal/r1_ppg_robust/noise8.npz
+
+SBP: 7200 segments from 144 patients
+   r1_ppg_noise8, 1 draws: MAE  9.91  mean error -2.68
+   r1_ppg_robust_noise8, 1 draws: MAE  9.94  mean error -2.84
+   r1_ppg_robust_noise8 minus r1_ppg_noise8: MAE +0.033 [-0.135, +0.213]
+
+DBP: 7200 segments from 144 patients
+   r1_ppg_noise8, 1 draws: MAE  7.23  mean error +0.25
+   r1_ppg_robust_noise8, 1 draws: MAE  6.37  mean error +0.42
+   r1_ppg_robust_noise8 minus r1_ppg_noise8: MAE -0.860 [-1.071, -0.636]
+
+MAP: 7200 segments from 144 patients
+   r1_ppg_noise8, 1 draws: MAE  7.39  mean error -0.53
+   r1_ppg_robust_noise8, 1 draws: MAE  7.04  mean error -0.26
+   r1_ppg_robust_noise8 minus r1_ppg_noise8: MAE -0.344 [-0.538, -0.150]
+
+===== 7. Within and between patients (MAP) =====
+For this run the files were placed in one folder under the names shown: b1 = b1_s15k and m3 = m3_s15k
+of Table 3, the others = results/refcal/<run>/fixed.npz. m3 carries the readings the script needs.
+
+$ python scripts/reanalyze.py --results <folder> --arms b1 m3 r1_num r1_ppg r3_num r3_ppg r1_ppg_robust --cal-from m3 --pulse-only b1 --data results/ids
+MAP: 7200 segments from 144 patients
+
+1. Distribution vs constant error bar (CRPS, lower is better)
+   b1   MAE  9.24   CRPS: own draws   - , mean + constant bar 6.53
+   m3   MAE  7.87   CRPS: own draws 5.49, mean + constant bar 5.65   posterior SD 8.5 vs error SD 10.1, rank corr(SD, |error|) 0.10, coverage 0.87
+   r1_num MAE  7.80   CRPS: own draws   - , mean + constant bar 5.60
+   r1_ppg MAE  5.99   CRPS: own draws   - , mean + constant bar 4.37
+   r3_num MAE  7.29   CRPS: own draws   - , mean + constant bar 5.23
+   r3_ppg MAE  5.23   CRPS: own draws   - , mean + constant bar 3.82
+   r1_ppg_robust MAE  6.40   CRPS: own draws   - , mean + constant bar 4.64
+
+2. Within and between patients
+   true MAP: SD between patients 9.49, within a patient 10.52 mmHg
+   b1   pulse-following 0.40  calibration-following +0.00  within-patient corr 0.74, R2 0.51   between-patient R2 0.12 (patient-mean error SD 8.8)
+   m3   pulse-following 0.40  calibration-following +0.27  within-patient corr 0.64, R2 0.41   between-patient R2 0.59 (patient-mean error SD 6.1)
+   r1_num pulse-following 0.37  calibration-following +0.31  within-patient corr 0.62, R2 0.38   between-patient R2 0.63 (patient-mean error SD 5.7)
+   r1_ppg pulse-following 0.63  calibration-following +0.15  within-patient corr 0.73, R2 0.51   between-patient R2 0.89 (patient-mean error SD 3.2)
+   r3_num pulse-following 0.35  calibration-following +0.14  within-patient corr 0.67, R2 0.43   between-patient R2 0.71 (patient-mean error SD 5.1)
+   r3_ppg pulse-following 0.68  calibration-following +0.06  within-patient corr 0.78, R2 0.60   between-patient R2 0.93 (patient-mean error SD 2.4)
+   r1_ppg_robust pulse-following 0.60  calibration-following +0.11  within-patient corr 0.74, R2 0.55   between-patient R2 0.77 (patient-mean error SD 4.5)
+
+3. References (cross-fitted by patient)
+   constant                               MAE 11.38   CRPS with constant bar  8.16
+   calibration as is                      MAE 11.12   CRPS with constant bar  8.17
+   calibration shrunk toward the mean     MAE  9.87   CRPS with constant bar  7.10
+   b1 (pulse only)                        MAE  9.24   CRPS with constant bar  6.53
+   b1 + calibration, linear               MAE  8.31   CRPS with constant bar  6.00
+   m3 (as trained)                        MAE  7.87   CRPS with constant bar  5.65
+   r1_num (as trained)                    MAE  7.80   CRPS with constant bar  5.60
+   r1_ppg (as trained)                    MAE  5.99   CRPS with constant bar  4.37
+   r3_num (as trained)                    MAE  7.29   CRPS with constant bar  5.23
+   r3_ppg (as trained)                    MAE  5.23   CRPS with constant bar  3.82
+   r1_ppg_robust (as trained)             MAE  6.40   CRPS with constant bar  4.64
+   weights of the linear combination: b1 0.85, calibration 0.33
+
+4. Patient-level bootstrap, 95% intervals (1000 resamples)
+   MAE m3 - b1                                    -1.37  [-1.81, -0.92]
+   MAE r1_num - b1                                -1.44  [-1.91, -0.93]
+   MAE r1_ppg - b1                                -3.25  [-3.85, -2.62]
+   MAE r3_num - b1                                -1.95  [-2.46, -1.42]
+   MAE r3_ppg - b1                                -4.01  [-4.67, -3.34]
+   MAE r1_ppg_robust - b1                         -2.84  [-3.34, -2.33]
+   MAE m3 - (b1 + calibration, linear)            -0.44  [-0.64, -0.24]
+   MAE r1_num - (b1 + calibration, linear)        -0.50  [-0.74, -0.27]
+   MAE r1_ppg - (b1 + calibration, linear)        -2.31  [-2.74, -1.92]
+   MAE r3_num - (b1 + calibration, linear)        -1.02  [-1.29, -0.74]
+   MAE r3_ppg - (b1 + calibration, linear)        -3.07  [-3.53, -2.64]
+   MAE r1_ppg_robust - (b1 + calibration, linear) -1.90  [-2.21, -1.59]
+   CRPS m3 own draws - (b1 + constant bar)        -1.03  [-1.32, -0.73]
+   coverage90 m3                                  +0.87  [+0.85, +0.89]

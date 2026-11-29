@@ -4,11 +4,52 @@ Sample arterial blood pressure (ABP) waveforms from the pulse signal (PPG), opti
 blood-pressure reading from the same patient (the "calibration"), and measure what the generator relies
 on when the pulse and the calibration disagree.
 
-A second stage extends the same network to three signals, ABP, PPG and ECG: one general model that
-generates whatever is hidden, whether that is a whole signal or a stretch of time.
+The project has three stages, all in this repository:
+
+1. **PPG to ABP.** Regression, diffusion, flow matching and a pretrained PPG encoder, with and without
+   one earlier reading (arms B0 to M3).
+2. **A general model** over three signals, ABP, PPG and ECG, that generates whatever is hidden, whether
+   that is a whole signal or a stretch of time.
+3. **A reading together with its PPG.** The earlier reading is given with the PPG that was recorded when
+   it was taken, readings come only from the past of the recording, and the model is told how old they are.
 
 Course project for CMU 10-423/623 (Generative AI), fall 2026. **Work in progress:** the numbers below are
-midway results on one dataset, from one or two training runs per model.
+results on one dataset, from one or two training runs per model.
+
+Contents: [Main findings](#main-findings-so-far) ·
+[Models](#models) ·
+[Results: PPG to ABP](#results-so-far) ·
+[Results: the general model](#results-so-far-the-general-model) ·
+[Results: a reading with its PPG](#results-so-far-a-reading-together-with-its-ppg) ·
+[Trained weights](#trained-weights) ·
+[Run it](#run-it) ·
+[Layout](#layout) ·
+[How to read the numbers](#how-to-read-the-numbers) ·
+[What has been checked](#what-has-and-has-not-been-checked) ·
+[Sources](#sources)
+
+## Main findings so far
+
+Errors are mean absolute errors of mean pressure (MAP) in mmHg, on test patients that no model saw in
+training. Each line points to the table that holds the number; the result sections give the differences
+with their intervals.
+
+* **The PPG alone** brings the error from 11.3 (no input) to between 9.0 and 9.3. Diffusion, flow matching
+  and regression are within 0.2 of each other, and a generator's draws score no better than a regression
+  with one fixed error bar (Tables 1 to 3).
+* **One earlier reading, given as two numbers,** brings it to 7.9 (M3, Table 3). The model's intervals
+  hardly widen when that reading is wrong (Table 4).
+* **One general model over ABP, PPG and ECG** predicts ABP from PPG with the same error as the single-task
+  model within the interval, and fills a gap in the ABP to 0.5 to 1.5 mmHg when the PPG and the ECG are
+  visible (Tables 6 and 9).
+* **The same reading given together with the PPG recorded with it** brings the error to 6.0, and three such
+  pairs to 5.2 (Table 12).
+* **How fast a reading goes stale.** Shown unchanged, a reading that is at least 5 minutes old is off by
+  8.2. A model given that reading is off by 6.5, and given the reading with its PPG by 4.5. Showing the
+  reading unchanged is only ahead while it is less than about a minute old (Table 14).
+
+Open: generation has not yet added anything over regression for whole-signal prediction, the third stage
+is regression only, and every third-stage run has a single training seed.
 
 ## Models
 
@@ -53,6 +94,61 @@ Settings that define what these runs measure:
 * **Checkpoint.** The one with the lowest validation loss over a fixed set of random masks; 60,000 training
   steps by default.
 * **No guidance weights.** An input is switched off by hiding it in the mask.
+
+### The reference model
+
+The third stage changes what the earlier reading is. In the first two stages it reaches the network as two
+numbers, SBP and DBP. A monitor that takes a cuff reading also has the PPG that was recorded while the
+reading was taken. Here every reading is therefore a pair, (PPG at that time, SBP and DBP), called a
+reference, and the network can compare the PPG now with the PPG when the pressure was known.
+
+`RefNet` in `p2a/refcal.py` is the first-stage U-Net with two additions:
+
+* **A summary.** Each reference becomes a vector computed from its reading, features of its PPG and features
+  of the current PPG. The vectors of the references that are given are averaged and added to the embedding
+  that conditions every layer.
+* **One attention layer** at the narrowest point of the U-Net, where the current signal can look up positions
+  in the reference PPGs. Each position carries that reference's reading.
+
+The references are a set: their order does not matter, and any number from none to K can be given. All runs
+below are regressions, so they return one prediction per segment, and all train for 15,000 steps.
+
+| Run | Options of `scripts/train_ref.py` | What it is |
+|---|---|---|
+| `r1_num` | `--no-ref-ppg` | the control: one reading as two numbers, which is what M3 gets, in this code and training setup |
+| `r1_ppg` | none | one reading together with its PPG |
+| `r1_ppg_noattn` | `--no-ref-attn` | the same without the attention layer |
+| `r3_num` | `--refs 3 --no-ref-ppg` | up to three readings as numbers |
+| `r3_ppg` | `--refs 3` | up to three readings with their PPGs |
+| `r1_ppg_robust` | `--p-wrong 0.15 --cal-noise 5` | `r1_ppg` trained with readings that can be wrong: 15% come from another patient and all carry an error of 5 mmHg SD |
+| `p1_num` | `--pair past --ref-age --no-ref-ppg` | one reading from the past of the target, and the model is told its age |
+| `p1_num_noage` | `--pair past --no-ref-ppg` | the same, not told the age |
+| `p1_ppg` | `--pair past --ref-age` | one past reading with its PPG, told the age |
+| `p3_num` | `--pair past --ref-age --refs 3 --no-ref-ppg` | up to three past readings as numbers, told their ages |
+| `p3_ppg` | `--pair past --ref-age --refs 3` | up to three past readings with their PPGs, told their ages |
+
+Settings that define what these runs measure:
+
+* **What a "reading" is.** The SBP and DBP of the reference segment, taken from that segment's arterial
+  line, as in the first stage. It stands in for a cuff reading; a real cuff has its own error, which
+  `--cal-noise` imitates with Gaussian noise.
+* **Which references.** The `r` runs use another segment of the same patient chosen at random, as the
+  first stage does, so a reference can come from before or after the target and from anywhere in the
+  recording. The `p` runs use earlier segments only, with ages drawn log-uniformly between 1 and 360
+  segments (10 s to at least 1 h).
+* **Recording order.** PulseDB stores the segments of a patient in shuffled order.
+  `scripts/add_segment_order.py` reads every segment's position in its recording from PulseDB's Info files
+  and writes it next to the data, after checking the row count, the patient and the SBP and DBP labels of
+  every row. One position is one kept 10 s segment. PulseDB removed bad segments, so an age in minutes is
+  a lower bound.
+* **Training.** 30% of the examples get no reference. The others get the first n of their K references,
+  n uniform from 1 to K, and in 20% of those the readings come without their PPG. One set of weights can
+  therefore be tested with pairs, with readings alone and with nothing.
+* **Age input** (`--ref-age`). Two numbers per reference: the age on a log scale, and its sign.
+* **Reference encoder.** The current PPG and the reference PPGs go through the same small convolutional
+  encoder, trained from scratch. `r1_ppg` has 10.2M parameters, the readings-only control `r1_num` 9.4M.
+* **Checkpoint.** The one with the lowest validation MAP error when all references are given, checked
+  every 1,000 steps. For the `p` runs the validation reading is 30 segments old (at least 5 minutes).
 
 ## Results so far
 
@@ -157,7 +253,8 @@ Each arm against M1 on the same segments, with intervals, is in `results/compari
 
 * One dataset, one hospital's surgical patients, 10 s segments. The MIMIC-III part of PulseDB is not run.
 * The calibration is the SBP and DBP of another segment of the same patient, taken from the arterial line.
-  It stands in for an earlier cuff reading. The segments carry no timestamps, so "earlier" is not enforced.
+  It stands in for an earlier cuff reading. The segments carry no timestamps, so "earlier" is not enforced
+  in the first two stages; the third stage recovers the recording order and enforces it.
 * One training seed for most arms and two for three of them. Intervals reflect the choice of test
   patients, not run-to-run variation, and are not corrected for the number of comparisons.
 * The fixed error bar and the linear reference in Table 2 are fitted on half of the test patients and
@@ -273,12 +370,156 @@ output is in `results/comparisons/general_*.txt`.
   twice. There is no beat-timing score yet.
 * The fixed error bar is fitted on half of the test patients and scored on the other half.
 
+## Results so far: a reading together with its PPG
+
+Data: the first-stage data, plus the recording order written by `scripts/add_segment_order.py`. Every model
+here returns one prediction per segment, so the tables give point errors only. Tables 12 to 15 are printed
+by `python scripts/results_table.py`. There are two kinds of evaluation:
+
+* **A same-patient reading, as in the first stage** (Tables 12 and 13, the `r` runs). The 7,200 test
+  segments of Table 3. The first reading of every segment is the reading M3 was given, so these rows compare
+  directly with M3 and with the general model.
+* **Readings from the past, by age** (Tables 14 and 15). For each of those segments the newest reading is
+  the segment recorded about G positions earlier in the same recording, for G from 1 to 240 (10 s to at
+  least 40 minutes). Only segments that have such a reading are scored, and at one age every model is
+  scored on the same segments. A three-reading model gets one reading every G positions.
+
+**Table 12. A reading together with its PPG: the 7,200 test segments and readings of Table 3, one prediction per segment**
+
+| Model | Given | SBP MAE | DBP MAE | MAP MAE | Hypotension AUROC |
+|---|---|---:|---:|---:|---:|
+| hold, no model | the reading, shown unchanged | 15.49 | 8.12 | 11.12 | 0.771 |
+| M3, diffusion (Table 3) | 1 reading | 11.53 | 6.38 | 7.87 | 0.874 |
+| g1_twin, regression (Table 7) | 1 reading | 11.83 | 6.23 | 7.74 | 0.888 |
+| `r1_num` | 1 reading | 11.97 | 6.34 | 7.80 | 0.889 |
+| `r1_ppg` | 1 reading with its PPG | 9.11 | 4.98 | 5.99 | 0.939 |
+| `r1_ppg` | 1 reading alone | 11.68 | 6.22 | 7.71 | 0.889 |
+| `r1_ppg` | no reading | 12.70 | 7.86 | 8.99 | 0.828 |
+| `r1_ppg_noattn` | 1 reading with its PPG | 9.24 | 5.01 | 6.05 | 0.936 |
+| `r1_ppg_robust` | 1 reading with its PPG | 9.41 | 5.54 | 6.40 | 0.922 |
+| `r3_num` | 1 reading | 12.03 | 6.35 | 7.80 | 0.887 |
+| `r3_num` | 2 readings | 11.52 | 5.97 | 7.46 | 0.897 |
+| `r3_num` | 3 readings | 11.31 | 5.81 | 7.29 | 0.901 |
+| `r3_ppg` | 1 reading with its PPG | 9.00 | 4.92 | 5.96 | 0.940 |
+| `r3_ppg` | 2 readings with their PPGs | 8.36 | 4.50 | 5.48 | 0.949 |
+| `r3_ppg` | 3 readings with their PPGs | 8.00 | 4.31 | 5.23 | 0.955 |
+| `r3_ppg` | 3 readings alone | 10.99 | 5.77 | 7.23 | 0.901 |
+
+**Table 13. The same models when the reading should not be trusted, each given all of its references: MAP MAE**
+
+| Model | as trained | no reading (`--cal none`) | another patient's (`--cal other`) | most different of the same patient (`--cal far`) | 8 mmHg error (`--cal-noise 8`) |
+|---|---:|---:|---:|---:|---:|
+| `r1_num` | 7.80 | 9.21 | 10.37 | 13.71 | 8.58 |
+| `r1_ppg` | 5.99 | 8.99 | 11.35 | 9.39 | 7.39 |
+| `r1_ppg_noattn` | 6.05 | 8.99 | 11.39 | 9.59 | 7.41 |
+| `r1_ppg_robust` | 6.40 | 9.03 | 9.78 | 9.16 | 7.04 |
+| `r3_num` | 7.29 | 9.25 | 10.48 | 14.50 | 7.64 |
+| `r3_ppg` | 5.23 | 9.04 | 11.72 | 9.34 | 5.99 |
+
+**Table 14. How fast a reading goes stale: MAP MAE by the age of the newest reading, readings from the past only**
+
+| Age of the newest reading, at least | 10 s | 30 s | 1 min | 2.5 min | 5 min | 10 min | 20 min | 40 min |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| segments scored | 5,509 | 6,158 | 6,163 | 6,884 | 6,946 | 6,762 | 6,299 | 5,366 |
+| hold: the reading shown unchanged, no model | 1.72 | 2.59 | 3.71 | 6.05 | 8.19 | 9.89 | 10.88 | 11.87 |
+| no reading (`p1_ppg` given none) | 9.22 | 9.14 | 9.07 | 9.03 | 9.00 | 8.99 | 8.98 | 8.80 |
+| `r1_num`: reading | 5.93 | 5.99 | 6.12 | 6.54 | 7.01 | 7.48 | 7.66 | 8.05 |
+| `r1_ppg`: reading with its PPG | 3.73 | 3.89 | 4.07 | 4.50 | 4.89 | 5.35 | 5.80 | 6.40 |
+| `p1_num_noage`: reading, age not given | 3.56 | 3.90 | 4.38 | 5.45 | 6.53 | 7.37 | 7.78 | 8.38 |
+| `p1_num`: reading | 2.08 | 2.78 | 3.66 | 5.28 | 6.50 | 7.30 | 7.57 | 7.97 |
+| `p1_ppg`: reading with its PPG | 1.89 | 2.31 | 2.86 | 3.80 | 4.52 | 5.15 | 5.76 | 6.40 |
+| `p3_num`: newest reading alone | 2.01 | 2.70 | 3.59 | 5.23 | 6.44 | 7.24 | 7.48 | 7.90 |
+| `p3_num`: three readings | 2.21 | 3.09 | 4.13 | 5.51 | 6.42 | 6.97 | 7.44 | 8.01 |
+| `p3_ppg`: newest pair alone | 1.81 | 2.26 | 2.81 | 3.79 | 4.52 | 5.11 | 5.77 | 6.55 |
+| `p3_ppg`: three pairs | 1.80 | 2.23 | 2.79 | 3.74 | 4.45 | 5.06 | 5.84 | 6.60 |
+
+Table 15, the same for SBP, is printed by the script. In Table 14 the `r` runs were trained on readings from
+anywhere in the recording and are not told the age; the `p` runs were trained on past readings.
+
+### What the numbers show
+
+Differences are on the same test segments with 95% intervals from a bootstrap over patients, on the MAP
+error unless stated; the full output is in `results/comparisons/refcal_same_patient.txt` (Tables 12 and 13)
+and `refcal_staleness.txt` (Tables 14 and 15).
+
+* **The readings-only control is where the earlier models are.** `r1_num` minus M3 is
+  -0.066 [-0.164, +0.040], and minus the general model's twin given a reading +0.063 [-0.015, +0.139]. Its
+  systolic error is above M3's by 0.443 [0.127, 0.804].
+* **Giving the reading together with its PPG lowers the MAP error by 1.8 mmHg.** `r1_ppg` minus `r1_num` is
+  -1.812 [-2.140, -1.496] on MAP, -2.865 [-3.323, -2.413] on SBP and -1.355 [-1.613, -1.088] on DBP. The
+  same weights given the reading without its PPG are at the control, -0.093 [-0.219, +0.035], so the
+  difference needs the reference PPG at test time. With three readings, `r3_ppg` minus `r3_num` is
+  -2.057 [-2.394, -1.747].
+* **The model with the pair knows the patient's level better and follows changes more.** The share of the
+  differences between patients that the predictions capture rises from 0.63 (`r1_num`) to 0.89 (`r1_ppg`)
+  and 0.93 (`r3_ppg`). Within a patient, pulse-following rises from 0.37 to 0.63 and
+  calibration-following falls from 0.31 to 0.15.
+* **The attention layer adds little.** Without it the error is higher by 0.060 [0.008, 0.111] on MAP and
+  0.132 [0.052, 0.205] on SBP.
+* **More readings help, with or without their PPGs.** `r3_ppg` given three, two and one pairs, minus
+  `r1_ppg`: -0.761 [-0.861, -0.654], -0.510 [-0.600, -0.414], -0.029 [-0.093, +0.041]. `r3_num` given
+  three, two and one readings, minus `r1_num`: -0.515 [-0.610, -0.419], -0.346 [-0.430, -0.262],
+  -0.004 [-0.091, +0.084].
+* **A wrong reading costs the pair model more when it comes from another patient, and less when it is the
+  same patient's most different reading** (Table 13). Another patient's reading, against no reading at all:
+  +1.160 [+0.964, +1.366] for `r1_num` and +2.361 [+2.046, +2.689] for `r1_ppg`. The most different reading
+  of the same patient, against the usual one: +5.905 [+5.303, +6.465] and +3.402 [+2.820, +3.940]. An error
+  of 8 mmHg on the reading: +0.773 [+0.656, +0.890] and +1.396 [+1.263, +1.524].
+* **Training with wrong readings buys robustness at a price.** `r1_ppg_robust` minus `r1_ppg`:
+  +0.409 [+0.219, +0.606] with a correct reading, -1.570 [-1.764, -1.362] with another patient's,
+  -0.344 [-0.538, -0.150] with the 8 mmHg error, -0.233 [-0.528, +0.073] with the most different reading.
+  Another patient's reading still leaves it 0.751 [0.587, 0.922] above its own error without a reading.
+* **An unchanged reading goes stale within minutes** (Table 14). Its error is 1.72 after 10 s, 8.19 after
+  5 minutes and 11.87 after 40 minutes. The current PPG alone gives about 9.0 at every age.
+* **A model given the reading overtakes the unchanged reading within about a minute.** `p1_num` minus hold
+  is +0.37 [+0.27, +0.46] at 10 s, -0.05 [-0.17, +0.07] at 1 minute and -1.68 [-2.05, -1.32] at 5 minutes.
+  `p1_ppg` minus hold is +0.17 [+0.07, +0.27] at 10 s, -0.28 [-0.42, -0.15] at 30 s,
+  -3.66 [-4.16, -3.23] at 5 minutes and -5.47 [-6.24, -4.67] at 40 minutes. Systolic pressure shows the
+  same pattern: at 5 minutes hold is at 11.23, `p1_num` at 9.90 and `p1_ppg` at 6.89 (Table 15).
+* **The reference PPG matters more as the reading ages.** `p1_ppg` minus `p1_num` is -0.19 [-0.26, -0.12]
+  at 10 s, -0.79 [-0.91, -0.69] at 1 minute, -1.98 [-2.21, -1.75] at 5 minutes, -2.15 [-2.43, -1.89] at
+  10 minutes and -1.57 [-1.98, -1.14] at 40 minutes.
+* **Telling the model how old the reading is matters while the reading is fresh.** `p1_num_noage` minus
+  `p1_num` is +1.48 [+1.16, +1.84] at 10 s, +0.72 [+0.49, +0.98] at 1 minute and +0.03 [-0.07, +0.14] at
+  5 minutes.
+* **So does training on past readings.** `p1_ppg` minus `r1_ppg` is -1.84 [-2.08, -1.61] at 10 s,
+  -0.37 [-0.47, -0.27] at 5 minutes and 0.00 [-0.11, +0.11] at 40 minutes. The two runs differ in the
+  training references and in the age input, so this does not separate the two.
+* **Older readings add little once the newest pair is given.** `p3_ppg` given three pairs, minus the same
+  weights given the newest pair alone, lies between -0.07 [-0.13, -0.02] (5 minutes) and
+  +0.06 [-0.05, +0.18] (20 minutes) at every age. With readings alone (`p3_num`) three are behind the newest
+  one while it is fresh, +0.54 [+0.46, +0.63] at 1 minute, and ahead at 10 minutes, -0.27 [-0.38, -0.18].
+  In Table 12 the extra readings come from anywhere in the recording, not from further back in time, which
+  may be why they help more there.
+
+### Limits
+
+* One training seed per run. The general-model section shows that 0.25 mmHg between two runs can be
+  run-to-run variation; the 0.06 of the attention layer and the differences under 0.1 among the
+  three-reading rows of Table 14 are below that. The main differences here are 0.5 to 2 mmHg and none has
+  been repeated with a second seed.
+* The "reading" is the arterial line's own SBP and DBP for the reference segment, and the reference PPG
+  comes from the same sensor in the same recording. A cuff has its own error, which is imitated only by the
+  Gaussian noise of Table 13.
+* Ages are lower bounds: one position is one kept 10 s segment, and the segments PulseDB removed are not
+  counted. The scored segments also differ between the columns of Table 14, so compare within a column.
+* Regression only. There are no draws, so no CRPS and no coverage, and whether a reference model can show
+  through its spread that a reading is wrong or stale is not tested. `--mode gen` exists and was not run.
+* In Tables 12 and 13 the reading can come from after the target and from anywhere in the recording.
+  Tables 14 and 15 are the setting a monitor would be in.
+* `--cal far` picks the reading by the true pressure of the target, so it is a worst case, not something a
+  monitor would meet at that rate.
+* Three of the five readings-only runs had their lowest validation error at the first or second check
+  (step 1,000 for `r1_num` and `r3_num`, 2,000 for `p1_num`), so their best point may lie before the first
+  check. The runs with reference PPGs kept steps between 4,000 and 10,000.
+
 ## Trained weights
 
 The checkpoints behind these results are in a separate repository,
 [pulse2abp-checkpoints](https://github.com/mikeee666jue/pulse2abp-checkpoints): 17 files of about 70 MB,
 covering B1, M1, M3 and the flow-matching runs (Tables 1 and 3) and the general-model runs (Tables 6 to 11).
-The PaPaGei arms are not included. Pass a file to `--ckpt` in the commands below.
+The PaPaGei arms are not included, and the reference-model checkpoints (Tables 12 to 15) are not published
+yet. Pass a file to `--ckpt` in the commands below.
 
 ## Run it
 
@@ -372,6 +613,36 @@ paired comparisons without a GPU.
 `scripts/gaps_table.py` does the same for the gap cells. The self-test is
 `python -m pytest tests/test_general.py -q`; `P2A_SLOW=1` adds a four-minute end-to-end run.
 
+### Reference model
+
+    # recording order, from PulseDB's Info files (links: Supplementary_Info_Files guide in the PulseDB repository)
+    python scripts/add_segment_order.py --info VitalDB_Train_Info.mat        --root $DATA --splits train val
+    python scripts/add_segment_order.py --info VitalDB_CalFree_Test_Info.mat --root $DATA --splits test
+
+    python scripts/train_ref.py --data $DATA --no-ref-ppg --out runs/r1_num          # the reading as two numbers
+    python scripts/train_ref.py --data $DATA --out runs/r1_ppg                       # the reading with its PPG
+    python scripts/train_ref.py --data $DATA --pair past --ref-age --out runs/p1_ppg # past readings, age given
+
+    # Tables 12 and 13: as trained, the same weights given the reading alone, another patient's reading
+    python scripts/evaluate_ref.py --data $DATA --ckpt runs/r1_ppg/best.pt --out results/refcal/r1_ppg/fixed.json
+    python scripts/evaluate_ref.py --data $DATA --ckpt runs/r1_ppg/best.pt --no-ref-ppg \
+        --out results/refcal/r1_ppg/fixed_numbers.json
+    python scripts/evaluate_ref.py --data $DATA --ckpt runs/r1_ppg/best.pt --cal other --out results/refcal/r1_ppg/other.json
+
+    # Table 14: the newest reading is 30 segments old; then the same segments with no reading
+    python scripts/evaluate_ref.py --data $DATA --ckpt runs/p1_ppg/best.pt --cal past --gap 30 \
+        --out results/refcal/p1_ppg/past_g30.json
+    python scripts/evaluate_ref.py --data $DATA --ckpt runs/p1_ppg/best.pt --cal past --gap 30 --blind \
+        --out results/refcal/p1_ppg/past_g30_blind.json
+    python scripts/staleness_table.py --data $DATA --runs p1_ppg --against p1_num
+
+`add_segment_order.py` writes `seg.npy` for a split only if the row count, the patient and the SBP and DBP
+labels of every row agree with the Info file, and ends with `ORDER_OK`. The first step does not need it;
+`--pair past`, `--ref-age` and `--cal past` do. Every evaluation also writes `<name>_hold.npz`, the same
+segments "predicted" by the unchanged reading. `slurm/evalref.sbatch` runs the whole set of evaluations for
+a list of runs. The self-test is `python -m pytest tests/test_refcal.py -q`; `P2A_SLOW=1` adds two
+end-to-end runs on synthetic data with a known answer.
+
 `slurm/` holds the job files we used to run all of this on a Slurm cluster, for example
 `sbatch slurm/train.sbatch --mode gen --out runs/m1`. Their partition, QoS, GPU and path lines are
 specific to that cluster.
@@ -391,11 +662,15 @@ specific to that cluster.
                        sampler, pointwise scores
     p2a/tri.py         dataset with the ECG; synthetic data with an ECG
     p2a/gapfill.py     gap fillers without a model: copy the neighbouring beat, straight line
+    p2a/refcal.py      reference model: dataset with K references per segment (same patient, another patient,
+                       most different, or from the past by age), network, loss, prediction
     scripts/           prep_pulsedb.py, train.py, evaluate.py, information.py, make_synthetic.py,
                        reanalyze.py, steps_compare.py, pooled_noise.py, results_table.py;
-                       general model: train_general.py, evaluate_general.py, compare_roots.py, gaps_table.py
+                       general model: train_general.py, evaluate_general.py, compare_roots.py, gaps_table.py;
+                       reference model: train_ref.py, evaluate_ref.py, add_segment_order.py,
+                       staleness_table.py, segment_overlap.py
     slurm/             job files for a Slurm cluster
-    tests/             test_core.py and test_general.py (seconds), test_information.py (minutes)
+    tests/             test_core.py, test_general.py and test_refcal.py (seconds), test_information.py (minutes)
     results/           metric files of every evaluation; see results/README.md
     runs/              settings and training history of every run (checkpoints: see Trained weights)
 
@@ -422,6 +697,12 @@ specific to that cluster.
   sample, averaged over the hidden samples. The **CRPS** in those tables is computed sample by sample in
   the same way. For the twin and the fillers, which return one prediction, the two are the same number.
   PPG and ECG have no physical unit, so their scores are in units of each segment's own standard deviation.
+* **Hold** (Tables 12, 14 and 15) is the error of showing the reading unchanged as the prediction. It is
+  what a monitor has between two cuff readings without any model.
+* **No reading** rows give a model the current PPG and nothing else, on the same segments as the rows
+  around them.
+* **Age** of a reading (Tables 14 and 15) counts the kept 10 s segments between the reading and the target,
+  so the true time between them is at least the stated one.
 * The metric files also hold a `tracking_map` slope. We no longer use it: a constant prediction scores
   0.50 on it, so it cannot be read as "follows this share of a change".
 
@@ -442,13 +723,30 @@ signal with a known period; `--ecg` writes the ECG and leaves PPG, ABP, labels a
 identical; on synthetic data both scripts run, resume, and learn that the pulse helps and that a gap is
 easier than a missing signal.
 
+Unit tests for the reference model (`tests/test_refcal.py`): the first reference is exactly the first-stage
+reading for every test segment; references are distinct, come from the right patient, and come from the
+past with the right age when asked; the network ignores absent references and their order, reads a reading
+without reading its PPG when told to, and uses the age only with `--ref-age`; the training dropout rates;
+the order script on a file laid out like PulseDB's, including that it refuses a split whose labels do not
+match. End to end on synthetic data with a known answer: the pair beats the reading alone, and on synthetic
+recordings with drifting pressure a reading alone goes stale while the pair stays useful.
+
 On real data: the reader's sanity report quoted above; the pretrained PaPaGei weights file, whose checksum
 matches the Zenodo record and which loads into the wrapper without missing or unexpected weights; and for
 the general model, that the data with the ECG equals the first-stage data plus the ECG and that every
 evaluation used the same 7,200 test segments as Table 3.
 
-Not done: MIMIC-III; tuning; more than two seeds; a calibration that respects time order; a beat-timing
-score for generated PPG and ECG; a checkpoint rule that looks at gap filling.
+On real data for the reference model: the order script accepted all three splits, so the patient and the
+SBP and DBP labels of every row equal the Info file's. In the recovered order, MAP differs on average by
+1.6 mmHg between neighbouring segments of a recording and by 11.2 between random segments of one patient
+(train 1.62 and 11.13, validation 1.54 and 11.26, test 1.58 and 11.19). `scripts/segment_overlap.py` found
+no shared samples between neighbouring test segments: sliding one ABP segment over the next, the best match
+has a median difference of 1.25 mmHg, 2% of 300 pairs fall under 0.5 mmHg, and no shift is preferred. The
+segments, the readings and the true values of Table 12 equal those in M3's file.
+
+Not done: MIMIC-III; tuning; more than two seeds, and more than one for the reference model; generation
+with the reference model; a real cuff reading; PaPaGei as the reference encoder; a beat-timing score for
+generated PPG and ECG; a checkpoint rule that looks at gap filling.
 
 ## Sources
 

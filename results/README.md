@@ -15,17 +15,26 @@ turns them into the tables of the main README.
 | `n7200_k19_s50/m3_nocal.json`, `m3_w0.json`, `m3_w2.json` | first-round M3 without calibration, with the pulse switched off, with the pulse weight doubled |
 | `n7200_k19_s50/b1_noise.json`, `m1_noise.json`, `m3_noise.json` | first-round checkpoints with the noisy pulse |
 | `n7200_k19_s25/m3.json`, `n7200_k19_s100/m3.json` | first-round M3 sampled with 25 and with 100 steps |
-| `comparisons/*.txt` | output of `scripts/steps_compare.py`, `scripts/reanalyze.py` and `scripts/gaps_table.py`: paired differences with bootstrap intervals |
+| `comparisons/*.txt` | output of `scripts/steps_compare.py`, `scripts/reanalyze.py`, `scripts/gaps_table.py` and `scripts/staleness_table.py`: paired differences with bootstrap intervals |
 | `general/<run>/abp_from_ppg.json` | general model, ABP from PPG, for `g1`, `g1_seed1`, `g1_abpw`, `g1_abpw_seed1`, `s_ppg`, `g1_ft_ppg`, `g1_twin` (written by `scripts/evaluate_general.py`, like everything under `general/`) |
 | `general/g1/`, `general/g1_twin/`: `<target>_from_<visible>[_cal].json` | signal grid: one signal generated from the visible ones, `_cal` = with a calibration reading |
 | `general/g1/`, `general/g1_twin/`: `<target>_gap<seconds>_<alone or others>.json` | gap filling: one span of the target hidden, with nothing else visible or with the two other signals visible |
 | `general/g1_twin_last/` | the same gap cells and ABP from PPG for the twin's last checkpoint (step 60,000) instead of its kept one (step 6,000) |
 | `general/base/<target>_gap<seconds>_<copy or linear>.json` | the same gaps filled without a model |
+| `refcal/<run>/fixed.json` | reference model as trained, given all of its references (written by `scripts/evaluate_ref.py`, like everything under `refcal/`); runs `r1_num`, `r1_ppg`, `r1_ppg_noattn`, `r1_ppg_robust`, `r3_num`, `r3_ppg` |
+| `refcal/<run>/fixed_numbers.json` | the same weights given the readings without their PPG (runs trained with reference PPGs) |
+| `refcal/<run>/fixed_n1.json`, `fixed_n2.json` | a three-reference run given one or two of its references |
+| `refcal/<run>/none.json`, `other.json`, `far.json`, `noise8.json` | no reading; another patient's reading; the most different reading of the same patient; the reading with an error of 8 mmHg SD |
+| `refcal/<run>/past_g<G>.json` | the newest reading is G segments old and comes from the past of the target; G = 1, 3, 6, 15, 30, 60, 120, 240. For `r1_num`, `r1_ppg` and all `p` runs |
+| `refcal/<run>/past_g<G>_blind.json` | the same segments with no reading given |
+| `refcal/<run>/past_g<G>_r3.json`, `past_g<G>_r3_blind.json` | `p3_num` and `p3_ppg` given three readings, one every G segments |
 
 Settings: files directly in `results/` use 20,000 test segments and 39 draws per segment. The folders
 `n7200_k19_s<steps>/` use 7,200 test segments, 19 draws and the stated number of sampling steps. The 7,200
 segments are a subset of the 20,000, with the same calibration readings. Everything under `general/` uses
-those same 7,200 segments with 19 draws and 50 sampling steps.
+those same 7,200 segments with 19 draws and 50 sampling steps. Everything under `refcal/` uses those 7,200
+segments too, with one prediction per segment; the `past_g` files score only the segments that have a
+reading of the stated age, so their `n` is smaller.
 
 ## Fields
 
@@ -43,16 +52,25 @@ error of the mean of the draws (`mae_mean`, `rmse_mean`) on the hidden samples, 
 ABP also in mmHg, with the suffix `_mmhg`; for PPG and ECG in units of each segment's standard deviation).
 Only whole-signal ABP files carry `metrics`.
 
+Files under `refcal/` have the first-stage fields and three more. `n_ref_given` is the mean number of
+references the model was given per segment. `hold` holds the same metrics for the unchanged reading used as
+the prediction, on the same segments. `age_min` is the median, 10th and 90th percentile of the newest
+reading's age in minutes, a lower bound; it is zero in the files that are not `past_g` files, which were
+written before the recording order was added to the data. These models return one prediction per segment,
+so `crps` equals `mae` and the coverage fields are empty.
+
 All pressures are in mmHg. `tracking_map` is kept for completeness but is not a valid measure (a constant
 prediction scores 0.50); the main README uses pulse-following from `reanalysis_map.json` instead.
 
 ## Not in this repository
 
-* The draws for every segment (`.npz`, 71 MB in total) and the file with the patient code of every test
-  segment (`results/ids/test/meta.npz`). `scripts/reanalyze.py`, `scripts/steps_compare.py` and
-  `scripts/pooled_noise.py` need them; `scripts/evaluate.py` writes the draws again, and `--data` can point
-  at the prepared dataset instead of `results/ids`.
-* Checkpoints: in [pulse2abp-checkpoints](https://github.com/mikeee666jue/pulse2abp-checkpoints), except the PaPaGei arms.
+* The draws for every segment (`.npz`) and the file with the patient code of every test segment
+  (`results/ids/test/meta.npz`). `scripts/reanalyze.py`, `scripts/steps_compare.py`,
+  `scripts/pooled_noise.py`, `scripts/gaps_table.py` and `scripts/staleness_table.py` need them; the
+  evaluation scripts write the draws again, and `--data` can point at the prepared dataset instead of
+  `results/ids`.
+* Checkpoints: in [pulse2abp-checkpoints](https://github.com/mikeee666jue/pulse2abp-checkpoints), except the
+  PaPaGei arms and the reference-model runs.
 
 In `config` and `train_args` the cluster account name inside the data path has been replaced by `USER`.
 Nothing else in these files was edited.

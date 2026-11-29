@@ -1,0 +1,180 @@
+{
+ "config": {
+  "data": "/data/user_data/USER/p2a/vital",
+  "split": "test",
+  "ckpt": "runs/p1_ppg/best.pt",
+  "cal": "past",
+  "gap": 3,
+  "gap_tol": 0.25,
+  "blind": false,
+  "refs": 1,
+  "no_ref_ppg": false,
+  "cal_noise": 0.0,
+  "ppg": "clean",
+  "n": 7200,
+  "k": 19,
+  "steps": 50,
+  "bs": 512,
+  "workers": 8,
+  "seed": 0,
+  "no_ema": false,
+  "out": "results/refcal/p1_ppg/past_g3.json"
+ },
+ "train_args": {
+  "data": "/data/user_data/USER/p2a/vital",
+  "out": "runs/p1_ppg",
+  "train_split": "train",
+  "val_split": "val",
+  "mode": "reg",
+  "path": "cosine",
+  "refs": 1,
+  "pair": "past",
+  "max_gap": 360,
+  "val_gap": 30,
+  "ref_age": true,
+  "no_ref_ppg": false,
+  "no_ref_attn": false,
+  "ref_enc": "small",
+  "p_drop_cal": 0.3,
+  "p_drop_refppg": 0.2,
+  "p_wrong": 0.0,
+  "cal_noise": 0.0,
+  "encoder": "none",
+  "papagei_repo": null,
+  "papagei_weights": null,
+  "lora_rank": 8,
+  "enc_lr_mult": 1.0,
+  "base": 64,
+  "steps": 15000,
+  "bs": 256,
+  "lr": 0.0002,
+  "warmup": 1000,
+  "ema": 0.999,
+  "val_every": 1000,
+  "val_n": 2048,
+  "val_k": 19,
+  "val_steps": 25,
+  "workers": 4,
+  "seed": 0,
+  "resume": true
+ },
+ "n": 6158,
+ "n_ref_given": 1.0,
+ "metrics": {
+  "sbp": {
+   "mae": 3.3010363578796387,
+   "me": -1.8050040006637573,
+   "sd": 4.437785625457764,
+   "crps": 3.301035971175389,
+   "cov90": NaN,
+   "cov90_nominal": NaN,
+   "width90": 0.0
+  },
+  "dbp": {
+   "mae": 1.8324239253997803,
+   "me": 0.5560235977172852,
+   "sd": 3.103271484375,
+   "crps": 1.8324237958530825,
+   "cov90": NaN,
+   "cov90_nominal": NaN,
+   "width90": 0.0
+  },
+  "map": {
+   "mae": 2.3137855529785156,
+   "me": 0.02439279295504093,
+   "sd": 3.580552339553833,
+   "crps": 2.313785524482888,
+   "cov90": NaN,
+   "cov90_nominal": NaN,
+   "width90": 0.0
+  },
+  "hypo": {
+   "prevalence": 0.10376745696654759,
+   "auroc": 0.9909528642127169
+  },
+  "tracking_map": {
+   "slope": 0.4669737875698017,
+   "corr": 0.6188151225589014,
+   "n": 6158,
+   "mean_abs_change": 2.593991279602051
+  }
+ },
+ "wave_mae": 3.9415032863616943,
+ "flat_fraction": 0.0,
+ "by_change": [
+  {
+   "change_mmHg": "0-5",
+   "n": 5363,
+   "map_mae": 1.8642772436141968,
+   "map_crps": 1.8642774166154834,
+   "cov90": NaN,
+   "width90": 0.0,
+   "slope": 0.4639659247402685
+  },
+  {
+   "change_mmHg": "5-10",
+   "n": 571,
+   "map_mae": 4.109566688537598,
+   "map_crps": 4.109566549912435,
+   "cov90": NaN,
+   "width90": 0.0,
+   "slope": 0.48716304430756285
+  },
+  {
+   "change_mmHg": "10-20",
+   "n": 189,
+   "map_mae": 7.196105480194092,
+   "map_crps": 7.1961058964805,
+   "cov90": NaN,
+   "width90": 0.0,
+   "slope": 0.513483809501057
+  },
+  {
+   "change_mmHg": "20-inf",
+   "n": 35,
+   "map_mae": 15.52985668182373,
+   "map_crps": 15.52985600062779,
+   "cov90": NaN,
+   "width90": 0.0,
+   "slope": 0.4322318202623793
+  }
+ ],
+ "age_min": {
+  "median": 0.5,
+  "p10": 0.3333333432674408,
+  "p90": 0.6666666865348816
+ },
+ "hold": {
+  "sbp": {
+   "mae": 3.3921010494232178,
+   "me": -0.0008280507172457874,
+   "sd": 5.561859607696533,
+   "crps": 3.392101388195963,
+   "cov90": NaN,
+   "cov90_nominal": NaN,
+   "width90": 0.0
+  },
+  "dbp": {
+   "mae": 2.0808186531066895,
+   "me": 0.0023215562105178833,
+   "sd": 3.9014086723327637,
+   "crps": 2.0808186820669197,
+   "cov90": NaN,
+   "cov90_nominal": NaN,
+   "width90": 0.0
+  },
+  "map": {
+   "mae": 2.593991279602051,
+   "me": -0.001559897675178945,
+   "sd": 4.491465091705322,
+   "crps": 2.593991351770325,
+   "cov90": NaN,
+   "cov90_nominal": NaN,
+   "width90": 0.0
+  },
+  "hypo": {
+   "prevalence": 0.10376745696654759,
+   "auroc": 0.988056482074586
+  }
+ }
+}
