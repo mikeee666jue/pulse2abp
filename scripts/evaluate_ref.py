@@ -23,8 +23,9 @@ that M3 and the Stage 2 models were given for each segment. Output has the Stage
     python scripts/evaluate_ref.py --data $DATA --ckpt runs/p1_ppg/best.pt --cal past --gap 30 --blind --out results/refcal/p1_ppg/past_g30_blind.json
 
 Next to every <out>.json/.npz the script writes <out>_hold.npz: the same segments "predicted" by holding
-the newest reading (the true pressure of the reference segment). That is the baseline a monitor has
-without any model; compare with scripts/steps_compare.py.
+the newest reading (the pressure of the reference segment, with the same cuff error the model was shown
+when --cal-noise is set). That is the baseline a monitor has without any model; compare with
+scripts/steps_compare.py.
 
 --cal   fixed (seeded same-patient references) | far | other | none | past (--gap; only segments that have
         a reference of that age are scored)
@@ -44,7 +45,7 @@ from torch.utils.data import DataLoader
 sys.path.insert(0, str(FsPath(__file__).resolve().parents[1]))
 sys.path.insert(0, str(FsPath(__file__).resolve().parent))
 from p2a.metrics import summarize                                # noqa: E402
-from p2a.refcal import RefDataset, load_ref, predict_ref         # noqa: E402
+from p2a.refcal import RefDataset, load_ref, predict_ref, shown_reading   # noqa: E402
 from evaluate import by_change                                   # noqa: E402
 
 
@@ -99,8 +100,9 @@ def main():
         result["by_change"] = by_change(res["samples"], res["truth"], res["cal"], res["has_cal"])
         result["age_min"] = dict(median=float(np.median(res["ref_age"][:, 0])), p10=float(np.percentile(res["ref_age"][:, 0], 10)),
                                  p90=float(np.percentile(res["ref_age"][:, 0], 90)))
-    if not blind and a.cal_noise == 0:      # the no-model baseline: keep showing the newest reading
-        hold = dict(samples=res["cal"][:, None, :], truth=res["truth"], cal=res["cal"], has_cal=res["has_cal"], idx=res["idx"])
+    if not blind:      # the no-model baseline: keep showing the newest reading (with its cuff error, if any)
+        hold = dict(samples=shown_reading(res)[:, None, :].astype(np.float32), truth=res["truth"], cal=res["cal"],
+                    has_cal=res["has_cal"], idx=res["idx"])
         result["hold"] = summarize(hold["samples"], hold["truth"])
         np.savez_compressed(out.with_name(out.stem + "_hold.npz"), **hold)
     np.savez_compressed(out.with_suffix(".npz"), **res)

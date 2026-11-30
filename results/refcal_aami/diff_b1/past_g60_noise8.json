@@ -1,0 +1,160 @@
+{
+ "config": {
+  "data": "/data/user_data/USER/p2a/vital",
+  "split": "aami",
+  "ckpt": "runs/b1/best.pt",
+  "like": [
+   "results/refcal_aami/p1_ppg/past_g1.npz",
+   "results/refcal_aami/p1_ppg/past_g120.npz",
+   "results/refcal_aami/p1_ppg/past_g120_blind.npz",
+   "results/refcal_aami/p1_ppg/past_g120_hold.npz",
+   "results/refcal_aami/p1_ppg/past_g120_noise8.npz",
+   "results/refcal_aami/p1_ppg/past_g120_noise8_hold.npz",
+   "results/refcal_aami/p1_ppg/past_g15.npz",
+   "results/refcal_aami/p1_ppg/past_g15_blind.npz",
+   "results/refcal_aami/p1_ppg/past_g15_hold.npz",
+   "results/refcal_aami/p1_ppg/past_g15_noise8.npz",
+   "results/refcal_aami/p1_ppg/past_g15_noise8_hold.npz",
+   "results/refcal_aami/p1_ppg/past_g1_blind.npz",
+   "results/refcal_aami/p1_ppg/past_g1_hold.npz",
+   "results/refcal_aami/p1_ppg/past_g1_noise8.npz",
+   "results/refcal_aami/p1_ppg/past_g1_noise8_hold.npz",
+   "results/refcal_aami/p1_ppg/past_g240.npz",
+   "results/refcal_aami/p1_ppg/past_g240_blind.npz",
+   "results/refcal_aami/p1_ppg/past_g240_hold.npz",
+   "results/refcal_aami/p1_ppg/past_g240_noise8.npz",
+   "results/refcal_aami/p1_ppg/past_g240_noise8_hold.npz",
+   "results/refcal_aami/p1_ppg/past_g3.npz",
+   "results/refcal_aami/p1_ppg/past_g30.npz",
+   "results/refcal_aami/p1_ppg/past_g30_blind.npz",
+   "results/refcal_aami/p1_ppg/past_g30_hold.npz",
+   "results/refcal_aami/p1_ppg/past_g30_noise8.npz",
+   "results/refcal_aami/p1_ppg/past_g30_noise8_hold.npz",
+   "results/refcal_aami/p1_ppg/past_g3_blind.npz",
+   "results/refcal_aami/p1_ppg/past_g3_hold.npz",
+   "results/refcal_aami/p1_ppg/past_g3_noise8.npz",
+   "results/refcal_aami/p1_ppg/past_g3_noise8_hold.npz",
+   "results/refcal_aami/p1_ppg/past_g6.npz",
+   "results/refcal_aami/p1_ppg/past_g60.npz",
+   "results/refcal_aami/p1_ppg/past_g60_blind.npz",
+   "results/refcal_aami/p1_ppg/past_g60_hold.npz",
+   "results/refcal_aami/p1_ppg/past_g60_noise8.npz",
+   "results/refcal_aami/p1_ppg/past_g60_noise8_hold.npz",
+   "results/refcal_aami/p1_ppg/past_g6_blind.npz",
+   "results/refcal_aami/p1_ppg/past_g6_hold.npz",
+   "results/refcal_aami/p1_ppg/past_g6_noise8.npz",
+   "results/refcal_aami/p1_ppg/past_g6_noise8_hold.npz"
+  ],
+  "name": "diff_b1",
+  "results": "results/refcal_aami",
+  "k": 19,
+  "steps": 50,
+  "bs": 512,
+  "workers": 8,
+  "seed": 0
+ },
+ "like": "results/refcal_aami/p1_ppg/past_g60_noise8.npz",
+ "n": 320,
+ "ppg_only_args": {
+  "data": "/data/user_data/USER/p2a/vital",
+  "out": "runs/b1",
+  "train_split": "train",
+  "val_split": "val",
+  "mode": "reg",
+  "path": "cosine",
+  "use_cal": false,
+  "p_drop_ppg": 0.1,
+  "p_drop_cal": 0.5,
+  "encoder": "none",
+  "papagei_repo": null,
+  "papagei_weights": null,
+  "lora_rank": 8,
+  "enc_lr_mult": 1.0,
+  "base": 64,
+  "steps": 100000,
+  "bs": 256,
+  "lr": 0.0002,
+  "warmup": 1000,
+  "ema": 0.999,
+  "aug_corrupt": 0.0,
+  "val_every": 5000,
+  "val_n": 1024,
+  "val_k": 19,
+  "val_steps": 25,
+  "workers": 4,
+  "seed": 0,
+  "resume": true
+ },
+ "metrics": {
+  "sbp": {
+   "mae": 24.342243194580078,
+   "me": -13.451443672180176,
+   "sd": 26.55914306640625,
+   "crps": 24.342243432998657,
+   "cov90": NaN,
+   "cov90_nominal": NaN,
+   "width90": 0.0
+  },
+  "dbp": {
+   "mae": 14.358617782592773,
+   "me": -7.209525108337402,
+   "sd": 16.596818923950195,
+   "crps": 14.35861849784851,
+   "cov90": NaN,
+   "cov90_nominal": NaN,
+   "width90": 0.0
+  },
+  "map": {
+   "mae": 17.06857681274414,
+   "me": -9.657157897949219,
+   "sd": 18.681804656982422,
+   "crps": 17.068577206134798,
+   "cov90": NaN,
+   "cov90_nominal": NaN,
+   "width90": 0.0
+  },
+  "hypo": {
+   "prevalence": 0.0625,
+   "auroc": 0.8053333333333333
+  },
+  "tracking_map": {
+   "slope": 0.43395533601062986,
+   "corr": 0.6974868521478224,
+   "n": 320,
+   "mean_abs_change": 26.455074310302734
+  }
+ },
+ "ppg_only": {
+  "sbp": {
+   "mae": 20.44661521911621,
+   "me": -13.83024787902832,
+   "sd": 22.39905548095703,
+   "crps": 20.446616291999817,
+   "cov90": NaN,
+   "cov90_nominal": NaN,
+   "width90": 0.0
+  },
+  "dbp": {
+   "mae": 10.894791603088379,
+   "me": -5.531999588012695,
+   "sd": 12.621171951293945,
+   "crps": 10.894791042804718,
+   "cov90": NaN,
+   "cov90_nominal": NaN,
+   "width90": 0.0
+  },
+  "map": {
+   "mae": 13.641862869262695,
+   "me": -8.264226913452148,
+   "sd": 15.530228614807129,
+   "crps": 13.641862940788268,
+   "cov90": NaN,
+   "cov90_nominal": NaN,
+   "width90": 0.0
+  },
+  "hypo": {
+   "prevalence": 0.0625,
+   "auroc": 0.9088333333333334
+  }
+ }
+}

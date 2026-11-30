@@ -1,0 +1,109 @@
+Waveform shape (Table 20), scripts/evaluate_shape.py on every third of the 7,200 test segments (2,325 of
+them for the models given a reading at least 30 segments old). Differences are of the medians over
+segments. "first" = the first draw of a generator alone, "mean" = the mean of its 19 draws.
+Each "A minus B" line is a difference on the same test segments with a 95% interval from a bootstrap
+over the test patients (1,000 resamples). Units are mmHg unless stated. The scripts read the saved
+predictions (*.npz) and the patient codes, which are not in this repository.
+
+$ python scripts/shape_table.py --data results/ids --names b1_s15k m1_s15k m3_s15k g1_twin g1 r1_num r1_ppg p1_num_g30 p1_ppg_g30 p1_ppg_gen_g30 p1_ppg_gen_robust_g30 p1_ppg_gen_s45k_g30 p1_ppg_gen_robust_s45k_g30 --pairs b1_s15k/m1_s15k:first b1_s15k/m1_s15k:mean m1_s15k:mean/m1_s15k:first g1_twin/g1:first g1_twin/g1:mean g1:mean/g1:first m3_s15k:mean/m3_s15k:first p1_ppg_g30/p1_ppg_gen_s45k_g30:first p1_ppg_g30/p1_ppg_gen_s45k_g30:mean p1_ppg_gen_s45k_g30:mean/p1_ppg_gen_s45k_g30:first p1_ppg_g30/p1_ppg_gen_robust_s45k_g30:first p1_ppg_gen_s45k_g30:first/p1_ppg_gen_g30:first p1_ppg_gen_robust_s45k_g30:first/p1_ppg_gen_robust_g30:first
+model                view        n     tmpl_rmse upslope_ratio      hf_ratio      pp_ratio    notch_rate    notch_kept      ppv_corr       frechet      SBP/DBP/MAP MAE
+b1_s15k              single   2400         0.091         1.025         0.669         0.937         0.228         0.321         0.251         0.418  13.36 / 8.07 / 9.30
+                     truth: notch in 0.597 of beats, share of power above 5 Hz 0.0255, median PPV 7.6%, Frechet floor 0.0205; PPG amplitude variation vs true PPV, rank correlation 0.350
+m1_s15k              single   2400         0.068         1.000         0.984         0.982         0.614         0.736         0.411         0.010  12.92 / 8.11 / 9.38
+m1_s15k              mean     2400         0.056         0.878         0.661         0.943         0.338         0.505         0.608         0.111  12.92 / 8.11 / 9.38
+                     truth: notch in 0.597 of beats, share of power above 5 Hz 0.0255, median PPV 7.6%, Frechet floor 0.0205; PPG amplitude variation vs true PPV, rank correlation 0.350
+m3_s15k              single   2400         0.063         0.991         0.997         0.988         0.578         0.720         0.479         0.010  11.69 / 6.43 / 7.95
+m3_s15k              mean     2400         0.053         0.879         0.679         0.950         0.351         0.524         0.650         0.093  11.69 / 6.43 / 7.95
+                     truth: notch in 0.597 of beats, share of power above 5 Hz 0.0255, median PPV 7.6%, Frechet floor 0.0205; PPG amplitude variation vs true PPV, rank correlation 0.350
+g1_twin              single   2400         0.064         0.951         0.720         0.944         0.315         0.467         0.438         0.183  13.04 / 7.91 / 9.14
+                     truth: notch in 0.597 of beats, share of power above 5 Hz 0.0255, median PPV 7.6%, Frechet floor 0.0205; PPG amplitude variation vs true PPV, rank correlation 0.350
+g1                   single   2400         0.066         0.971         0.949         0.977         0.489         0.617         0.434         0.013  13.01 / 8.00 / 9.30
+g1                   mean     2400         0.056         0.882         0.670         0.948         0.318         0.479         0.626         0.096  13.01 / 8.00 / 9.30
+                     truth: notch in 0.597 of beats, share of power above 5 Hz 0.0255, median PPV 7.6%, Frechet floor 0.0205; PPG amplitude variation vs true PPV, rank correlation 0.350
+r1_num               single   2400         0.081         1.040         0.729         0.935         0.235         0.333         0.276         0.308  12.01 / 6.36 / 7.86
+                     truth: notch in 0.597 of beats, share of power above 5 Hz 0.0255, median PPV 7.6%, Frechet floor 0.0205; PPG amplitude variation vs true PPV, rank correlation 0.350
+r1_ppg               single   2400         0.063         0.990         0.751         0.949         0.333         0.510         0.506         0.164   8.95 / 4.99 / 5.96
+                     truth: notch in 0.597 of beats, share of power above 5 Hz 0.0255, median PPV 7.6%, Frechet floor 0.0205; PPG amplitude variation vs true PPV, rank correlation 0.350
+p1_num_g30           single   2325         0.066         1.002         0.720         0.932         0.299         0.456         0.380         0.194   9.95 / 5.11 / 6.55
+                     truth: notch in 0.594 of beats, share of power above 5 Hz 0.0254, median PPV 7.7%, Frechet floor 0.0088; PPG amplitude variation vs true PPV, rank correlation 0.354
+p1_ppg_g30           single   2325         0.057         0.996         0.781         0.947         0.331         0.512         0.578         0.129   6.81 / 3.56 / 4.45
+                     truth: notch in 0.594 of beats, share of power above 5 Hz 0.0254, median PPV 7.7%, Frechet floor 0.0088; PPG amplitude variation vs true PPV, rank correlation 0.354
+p1_ppg_gen_g30       single   2325         0.059         0.976         0.971         0.987         0.524         0.689         0.542         0.012   6.89 / 3.74 / 4.75
+p1_ppg_gen_g30       mean     2325         0.052         0.872         0.651         0.945         0.347         0.521         0.683         0.084   6.89 / 3.74 / 4.75
+                     truth: notch in 0.594 of beats, share of power above 5 Hz 0.0254, median PPV 7.7%, Frechet floor 0.0088; PPG amplitude variation vs true PPV, rank correlation 0.354
+p1_ppg_gen_robust_g30 single   2325         0.061         0.978         0.975         0.983         0.524         0.681         0.526         0.012   7.76 / 4.66 / 5.45
+p1_ppg_gen_robust_g30 mean     2325         0.052         0.874         0.657         0.948         0.348         0.527         0.670         0.090   7.76 / 4.66 / 5.45
+                     truth: notch in 0.594 of beats, share of power above 5 Hz 0.0254, median PPV 7.7%, Frechet floor 0.0088; PPG amplitude variation vs true PPV, rank correlation 0.354
+p1_ppg_gen_s45k_g30  single   2325         0.057         0.973         0.971         0.990         0.514         0.683         0.596         0.013   6.65 / 3.61 / 4.57
+p1_ppg_gen_s45k_g30  mean     2325         0.050         0.880         0.688         0.953         0.368         0.562         0.708         0.067   6.65 / 3.61 / 4.57
+                     truth: notch in 0.594 of beats, share of power above 5 Hz 0.0254, median PPV 7.7%, Frechet floor 0.0088; PPG amplitude variation vs true PPV, rank correlation 0.354
+p1_ppg_gen_robust_s45k_g30 single   2325         0.060         0.974         0.974         0.988         0.518         0.685         0.575         0.013   7.38 / 4.51 / 5.21
+p1_ppg_gen_robust_s45k_g30 mean     2325         0.050         0.880         0.695         0.951         0.365         0.553         0.694         0.070   7.38 / 4.51 / 5.21
+                     truth: notch in 0.594 of beats, share of power above 5 Hz 0.0254, median PPV 7.7%, Frechet floor 0.0088; PPG amplitude variation vs true PPV, rank correlation 0.354
+
+A minus B: difference of the medians over segments, 95% interval from a bootstrap over patients (1000 resamples)
+b1_s15k (single) minus m1_s15k (first): 2400 segments, 144 patients
+   tmpl_rmse      0.091 against 0.067:  +0.023 [+0.019, +0.028]
+   upslope_ratio  1.025 against 1.002:  +0.023 [+0.010, +0.037]
+   hf_ratio       0.669 against 0.991:  -0.322 [-0.385, -0.273]
+   pp_ratio       0.937 against 0.979:  -0.043 [-0.055, -0.023]
+b1_s15k (single) minus m1_s15k (mean): 2400 segments, 144 patients
+   tmpl_rmse      0.091 against 0.056:  +0.035 [+0.031, +0.038]
+   upslope_ratio  1.025 against 0.878:  +0.147 [+0.135, +0.161]
+   hf_ratio       0.669 against 0.661:  +0.008 [-0.030, +0.046]
+   pp_ratio       0.937 against 0.943:  -0.007 [-0.019, +0.005]
+m1_s15k (mean) minus m1_s15k (first): 2400 segments, 144 patients
+   tmpl_rmse      0.056 against 0.067:  -0.011 [-0.014, -0.008]
+   upslope_ratio  0.878 against 1.002:  -0.124 [-0.135, -0.115]
+   hf_ratio       0.661 against 0.991:  -0.331 [-0.386, -0.287]
+   pp_ratio       0.943 against 0.979:  -0.036 [-0.045, -0.018]
+g1_twin (single) minus g1 (first): 2400 segments, 144 patients
+   tmpl_rmse      0.064 against 0.067:  -0.003 [-0.006, +0.002]
+   upslope_ratio  0.951 against 0.974:  -0.022 [-0.031, -0.008]
+   hf_ratio       0.720 against 0.963:  -0.244 [-0.286, -0.214]
+   pp_ratio       0.944 against 0.977:  -0.033 [-0.046, -0.018]
+g1_twin (single) minus g1 (mean): 2400 segments, 144 patients
+   tmpl_rmse      0.064 against 0.056:  +0.008 [+0.006, +0.011]
+   upslope_ratio  0.951 against 0.882:  +0.069 [+0.063, +0.080]
+   hf_ratio       0.720 against 0.670:  +0.049 [+0.027, +0.068]
+   pp_ratio       0.944 against 0.948:  -0.004 [-0.011, +0.004]
+g1 (mean) minus g1 (first): 2400 segments, 144 patients
+   tmpl_rmse      0.056 against 0.067:  -0.011 [-0.014, -0.008]
+   upslope_ratio  0.882 against 0.974:  -0.092 [-0.101, -0.082]
+   hf_ratio       0.670 against 0.963:  -0.293 [-0.338, -0.262]
+   pp_ratio       0.948 against 0.977:  -0.029 [-0.041, -0.014]
+m3_s15k (mean) minus m3_s15k (first): 2400 segments, 144 patients
+   tmpl_rmse      0.053 against 0.063:  -0.010 [-0.012, -0.006]
+   upslope_ratio  0.879 against 0.998:  -0.119 [-0.127, -0.110]
+   hf_ratio       0.679 against 1.010:  -0.331 [-0.377, -0.299]
+   pp_ratio       0.950 against 0.993:  -0.043 [-0.054, -0.031]
+p1_ppg_g30 (single) minus p1_ppg_gen_s45k_g30 (first): 2325 segments, 144 patients
+   tmpl_rmse      0.057 against 0.058:  -0.001 [-0.005, +0.004]
+   upslope_ratio  0.996 against 0.975:  +0.022 [+0.008, +0.034]
+   hf_ratio       0.781 against 0.987:  -0.206 [-0.246, -0.166]
+   pp_ratio       0.947 against 0.988:  -0.041 [-0.047, -0.035]
+p1_ppg_g30 (single) minus p1_ppg_gen_s45k_g30 (mean): 2325 segments, 144 patients
+   tmpl_rmse      0.057 against 0.050:  +0.007 [+0.005, +0.009]
+   upslope_ratio  0.996 against 0.880:  +0.116 [+0.106, +0.126]
+   hf_ratio       0.781 against 0.688:  +0.093 [+0.066, +0.118]
+   pp_ratio       0.947 against 0.953:  -0.006 [-0.009, -0.002]
+p1_ppg_gen_s45k_g30 (mean) minus p1_ppg_gen_s45k_g30 (first): 2325 segments, 144 patients
+   tmpl_rmse      0.050 against 0.058:  -0.008 [-0.011, -0.005]
+   upslope_ratio  0.880 against 0.975:  -0.094 [-0.104, -0.086]
+   hf_ratio       0.688 against 0.987:  -0.299 [-0.337, -0.261]
+   pp_ratio       0.953 against 0.988:  -0.035 [-0.041, -0.030]
+p1_ppg_g30 (single) minus p1_ppg_gen_robust_s45k_g30 (first): 2325 segments, 144 patients
+   tmpl_rmse      0.057 against 0.059:  -0.002 [-0.006, +0.002]
+   upslope_ratio  0.996 against 0.977:  +0.020 [+0.007, +0.035]
+   hf_ratio       0.781 against 0.982:  -0.201 [-0.249, -0.167]
+   pp_ratio       0.947 against 0.986:  -0.039 [-0.049, -0.024]
+p1_ppg_gen_s45k_g30 (first) minus p1_ppg_gen_g30 (first): 2325 segments, 144 patients
+   tmpl_rmse      0.058 against 0.059:  -0.001 [-0.002, +0.000]
+   upslope_ratio  0.975 against 0.981:  -0.006 [-0.011, +0.002]
+   hf_ratio       0.987 against 0.979:  +0.008 [-0.017, +0.028]
+   pp_ratio       0.988 against 0.983:  +0.005 [+0.000, +0.009]
+p1_ppg_gen_robust_s45k_g30 (first) minus p1_ppg_gen_robust_g30 (first): 2325 segments, 144 patients
+   tmpl_rmse      0.059 against 0.060:  -0.001 [-0.002, +0.000]
+   upslope_ratio  0.977 against 0.983:  -0.007 [-0.013, -0.001]
+   hf_ratio       0.982 against 0.985:  -0.003 [-0.021, +0.026]
+   pp_ratio       0.986 against 0.979:  +0.006 [+0.000, +0.011]

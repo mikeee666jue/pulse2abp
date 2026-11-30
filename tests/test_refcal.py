@@ -172,6 +172,69 @@ def test_references_from_the_past_only(ordered, synth):
         RefDataset(synth, "test", pair="past", gap=5)
 
 
+def test_a_test_set_with_its_own_calibration_set(ordered, tmp_path):
+    """scripts/merge_splits.py + RefDataset: only target rows are scored, references come from the pool only."""
+    import shutil
+    root = tmp_path / "root"
+    shutil.copytree(ordered, root)
+    d = root / "test"
+    ppg, abp, meta, seg = np.load(d / "ppg.npy"), np.load(d / "abp.npy"), np.load(d / "meta.npz"), np.load(d / "seg.npy")
+    rng = np.random.default_rng(0)
+    is_t = np.zeros(len(seg), bool)
+    for s in np.unique(meta["subj"]):
+        is_t[rng.choice(np.flatnonzero(meta["subj"] == s), 6, replace=False)] = True
+    t_rows, p_rows = np.flatnonzero(is_t), np.flatnonzero(~is_t)
+    dup = t_rows[0]                                             # one target is also put into the pool
+    p_rows = np.append(p_rows, dup)
+    for name, rows in (("t", t_rows), ("c", p_rows)):
+        write_split(root, name, ppg[rows], abp[rows], meta["subj"][rows])
+        write_order(root, name, seg[rows])
+    cmd = [sys.executable, str(ROOT / "scripts" / "merge_splits.py"), "--root", str(root), "--pool", "c", "--targets", "t", "--out", "m"]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    assert r.returncode == 0 and "MERGE_OK" in r.stdout, r.stdout + r.stderr
+    assert "taken out of the pool): 1" in r.stdout and "also occur in split 'test': 3 of 3" in r.stdout
+    assert "also occur in split 'train': 0 of 3" in r.stdout and "at least one earlier calibration row" in r.stdout
+    assert subprocess.run(cmd, capture_output=True, text=True).returncode != 0          # no silent overwrite
+    assert subprocess.run(cmd + ["--force"], capture_output=True, text=True).returncode == 0
+    m = root / "m"
+    targets, pool, mseg, msubj = np.load(m / "targets.npy"), np.load(m / "pool.npy"), np.load(m / "seg.npy"), np.load(m / "meta.npz")["subj"]
+    n_p = len(p_rows)
+    assert targets.sum() == len(t_rows) and pool.sum() == n_p - 1 and not (targets & pool).any()
+    assert np.array_equal(np.load(m / "abp.npy"), np.concatenate([abp[p_rows], abp[t_rows]])) and np.array_equal(mseg, np.concatenate([seg[p_rows], seg[t_rows]]))
+
+    ds = RefDataset(root, "m", pair="past", gap=4, k_ref=2)
+    assert np.array_equal(ds.index, np.flatnonzero(targets))
+    n_ref = 0
+    for k in range(len(ds)):
+        it = ds[k]
+        i = it["idx"]
+        cand = np.flatnonzero(pool & (msubj == msubj[i]) & (mseg < mseg[i]))      # brute force: earlier pool rows of the patient
+        age = mseg[i] - mseg[cand]
+        j = int(it["ref_idx"][0])
+        if len(cand) and np.abs(age - 4).min() <= 1:
+            assert j >= 0 and pool[j] and abs((mseg[i] - mseg[j]) - 4) == np.abs(age - 4).min()
+            n_ref += 1
+        else:
+            assert j == -1 and it["ref_on"].sum() == 0
+        assert all(pool[r] for r in it["ref_idx"].tolist() if r >= 0)
+    assert n_ref > 5
+    for pair in ("fixed", "far", "other"):
+        ds = RefDataset(root, "m", pair=pair, k_ref=3)
+        again = RefDataset(root, "m", pair=pair, k_ref=3)
+        for k in range(len(ds)):
+            it = ds[k]
+            refs, i = it["ref_idx"].tolist(), it["idx"]
+            assert len(set(refs)) == 3 and all(pool[r] for r in refs) and refs == again[k]["ref_idx"].tolist()
+            assert all((msubj[r] == msubj[i]) == (pair != "other") for r in refs)
+            assert len({int(msubj[r]) for r in refs}) == 1
+            if pair == "far":
+                own = np.flatnonzero(pool & (msubj == msubj[i]))
+                gaps = np.sort(np.abs(ds.bp[own, 2] - ds.bp[i, 2]))[::-1]
+                assert np.allclose(np.abs(ds.bp[refs, 2] - ds.bp[i, 2]), gaps[:3])
+    few = RefDataset(root, "m", pair="fixed", subset=7)
+    assert len(few) == 7 and targets[few.index].all() and np.array_equal(few.index, RefDataset(root, "m", pair="fixed", subset=7).index)
+
+
 # ---------------------------------------------------------------------------------------------- model
 
 @pytest.mark.parametrize("attn", [True, False])

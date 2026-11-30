@@ -1,0 +1,321 @@
+PulseDB's AAMI test subset (666 segments of 116 patients) with its calibration subset (Tables 21 and 22).
+No model was trained on these files. Table 21: the reading comes from a seeded random calibration segment
+of the patient. Table 22: from the calibration segment nearest to G positions before the target.
+Each "A minus B" line is a difference on the same test segments with a 95% interval from a bootstrap
+over the test patients (1,000 resamples). Units are mmHg unless stated. The scripts read the saved
+predictions (*.npz) and the patient codes, which are not in this repository.
+
+===== 1. A random calibration segment (Table 21) =====
+
+$ python scripts/steps_compare.py --data results/ids --split aami --files diff_b1=results/refcal_aami/diff_b1/fixed.npz r1_ppg=results/refcal_aami/r1_ppg/fixed.npz
+
+SBP: 666 segments from 116 patients
+      diff_b1, 1 draws: MAE 20.84  mean error -12.47
+       r1_ppg, 1 draws: MAE 16.48  mean error -12.04
+   r1_ppg minus diff_b1: MAE -4.363 [-5.457, -3.296]
+
+DBP: 666 segments from 116 patients
+      diff_b1, 1 draws: MAE 11.35  mean error -6.39
+       r1_ppg, 1 draws: MAE  8.49  mean error -4.50
+   r1_ppg minus diff_b1: MAE -2.867 [-3.540, -2.197]
+
+MAP: 666 segments from 116 patients
+      diff_b1, 1 draws: MAE 14.22  mean error -8.68
+       r1_ppg, 1 draws: MAE 10.81  mean error -6.94
+   r1_ppg minus diff_b1: MAE -3.414 [-4.276, -2.648]
+
+$ python scripts/steps_compare.py --data results/ids --split aami --files r1_num=results/refcal_aami/r1_num/fixed.npz r1_ppg=results/refcal_aami/r1_ppg/fixed.npz
+
+SBP: 666 segments from 116 patients
+       r1_num, 1 draws: MAE 24.38  mean error -19.63
+       r1_ppg, 1 draws: MAE 16.48  mean error -12.04
+   r1_ppg minus r1_num: MAE -7.901 [-9.544, -6.368]
+
+DBP: 666 segments from 116 patients
+       r1_num, 1 draws: MAE 11.81  mean error -7.99
+       r1_ppg, 1 draws: MAE  8.49  mean error -4.50
+   r1_ppg minus r1_num: MAE -3.326 [-4.198, -2.546]
+
+MAP: 666 segments from 116 patients
+       r1_num, 1 draws: MAE 15.84  mean error -11.84
+       r1_ppg, 1 draws: MAE 10.81  mean error -6.94
+   r1_ppg minus r1_num: MAE -5.037 [-6.148, -4.027]
+
+$ python scripts/steps_compare.py --data results/ids --split aami --files hold=results/refcal_aami/r1_ppg/fixed_hold.npz r1_ppg=results/refcal_aami/r1_ppg/fixed.npz
+
+SBP: 666 segments from 116 patients
+         hold, 1 draws: MAE 31.60  mean error -20.60
+       r1_ppg, 1 draws: MAE 16.48  mean error -12.04
+   r1_ppg minus hold: MAE -15.121 [-17.566, -12.693]
+
+DBP: 666 segments from 116 patients
+         hold, 1 draws: MAE 17.45  mean error -11.64
+       r1_ppg, 1 draws: MAE  8.49  mean error -4.50
+   r1_ppg minus hold: MAE -8.967 [-10.421, -7.564]
+
+MAP: 666 segments from 116 patients
+         hold, 1 draws: MAE 23.31  mean error -15.75
+       r1_ppg, 1 draws: MAE 10.81  mean error -6.94
+   r1_ppg minus hold: MAE -12.508 [-14.557, -10.484]
+
+$ python scripts/steps_compare.py --data results/ids --split aami --files none=results/refcal_aami/r1_ppg/none.npz r1_ppg=results/refcal_aami/r1_ppg/fixed.npz
+
+SBP: 666 segments from 116 patients
+         none, 1 draws: MAE 20.76  mean error -14.87
+       r1_ppg, 1 draws: MAE 16.48  mean error -12.04
+   r1_ppg minus none: MAE -4.286 [-5.643, -2.946]
+
+DBP: 666 segments from 116 patients
+         none, 1 draws: MAE 11.53  mean error -6.56
+       r1_ppg, 1 draws: MAE  8.49  mean error -4.50
+   r1_ppg minus none: MAE -3.046 [-4.021, -2.082]
+
+MAP: 666 segments from 116 patients
+         none, 1 draws: MAE 14.05  mean error -9.24
+       r1_ppg, 1 draws: MAE 10.81  mean error -6.94
+   r1_ppg minus none: MAE -3.249 [-4.326, -2.215]
+
+$ python scripts/steps_compare.py --data results/ids --split aami --files r1_ppg=results/refcal_aami/r1_ppg/fixed.npz r3_ppg=results/refcal_aami/r3_ppg/fixed.npz r1_ppg_robust=results/refcal_aami/r1_ppg_robust/fixed.npz r1_ppg_noattn=results/refcal_aami/r1_ppg_noattn/fixed.npz
+
+SBP: 666 segments from 116 patients
+       r1_ppg, 1 draws: MAE 16.48  mean error -12.04
+       r3_ppg, 1 draws: MAE 15.60  mean error -11.08
+   r1_ppg_robust, 1 draws: MAE 17.41  mean error -12.61
+   r1_ppg_noattn, 1 draws: MAE 17.17  mean error -12.74
+   r3_ppg minus r1_ppg: MAE -0.872 [-1.414, -0.358]
+   r1_ppg_robust minus r1_ppg: MAE +0.934 [+0.496, +1.379]
+   r1_ppg_noattn minus r1_ppg: MAE +0.698 [+0.377, +1.131]
+
+DBP: 666 segments from 116 patients
+       r1_ppg, 1 draws: MAE  8.49  mean error -4.50
+       r3_ppg, 1 draws: MAE  7.84  mean error -3.76
+   r1_ppg_robust, 1 draws: MAE  8.88  mean error -4.72
+   r1_ppg_noattn, 1 draws: MAE  8.60  mean error -4.62
+   r3_ppg minus r1_ppg: MAE -0.651 [-0.940, -0.350]
+   r1_ppg_robust minus r1_ppg: MAE +0.391 [-0.089, +0.816]
+   r1_ppg_noattn minus r1_ppg: MAE +0.117 [-0.095, +0.391]
+
+MAP: 666 segments from 116 patients
+       r1_ppg, 1 draws: MAE 10.81  mean error -6.94
+       r3_ppg, 1 draws: MAE 10.04  mean error -6.05
+   r1_ppg_robust, 1 draws: MAE 11.27  mean error -7.24
+   r1_ppg_noattn, 1 draws: MAE 11.09  mean error -7.16
+   r3_ppg minus r1_ppg: MAE -0.762 [-1.110, -0.420]
+   r1_ppg_robust minus r1_ppg: MAE +0.469 [+0.054, +0.873]
+   r1_ppg_noattn minus r1_ppg: MAE +0.284 [+0.039, +0.633]
+
+===== 2. Readings from the past, by age (Table 22) =====
+
+$ python scripts/staleness_table.py --results results/refcal_aami --data results/ids --split aami --runs p1_ppg p1_ppg_robust --against p1_num
+
+== p1_ppg, MAP MAE in mmHg
+ age G      n  minutes |   hold  model  blind |         model minus hold |        model minus blind |             minus p1_num
+     1    172      0.2 |   5.40   3.96  10.23 |     -1.44 [-2.39, -0.43] |     -6.27 [-7.90, -4.60] |     -1.33 [-2.09, -0.60]
+     3    318      0.5 |  12.01   6.36  11.73 |     -5.65 [-7.22, -4.13] |     -5.37 [-6.89, -3.87] |     -4.47 [-5.72, -3.31]
+     6    485      1.0 |  17.91   8.26  12.97 |    -9.65 [-12.30, -7.44] |     -4.71 [-6.29, -3.25] |     -7.12 [-9.04, -5.34]
+    15    403      2.5 |  20.46   8.86  12.92 |   -11.60 [-14.29, -8.94] |     -4.06 [-5.74, -2.38] |     -7.17 [-8.83, -5.41]
+    30    365      5.0 |  23.27   9.54  12.95 |  -13.74 [-16.75, -10.67] |     -3.42 [-5.15, -1.84] |     -6.99 [-9.07, -5.03]
+    60    320     10.0 |  26.46  10.87  13.43 |  -15.59 [-18.94, -12.34] |     -2.56 [-4.14, -0.97] |     -5.67 [-7.49, -3.91]
+   120    228     20.0 |  25.10  10.16  13.47 |  -14.94 [-19.18, -10.66] |     -3.31 [-5.10, -1.40] |     -4.65 [-6.81, -2.65]
+   240    156     40.0 |  26.97  12.67  14.24 |   -14.30 [-19.43, -9.31] |     -1.57 [-4.08, +0.68] |     -2.77 [-4.96, -1.03]
+
+== p1_ppg_robust, MAP MAE in mmHg
+ age G      n  minutes |   hold  model  blind |         model minus hold |        model minus blind |             minus p1_num
+     1    172      0.2 |   5.40   4.15  10.24 |     -1.25 [-2.41, -0.22] |     -6.09 [-7.56, -4.60] |     -1.14 [-1.97, -0.30]
+     3    318      0.5 |  12.01   7.15  11.96 |     -4.87 [-6.48, -3.39] |     -4.82 [-6.17, -3.61] |     -3.68 [-4.80, -2.62]
+     6    485      1.0 |  17.91   9.40  13.47 |    -8.50 [-10.91, -6.30] |     -4.07 [-5.32, -2.91] |     -5.97 [-7.56, -4.52]
+    15    403      2.5 |  20.46  10.03  13.38 |   -10.43 [-13.06, -8.04] |     -3.36 [-4.46, -2.28] |     -6.00 [-7.59, -4.60]
+    30    365      5.0 |  23.27  10.95  13.48 |   -12.32 [-15.11, -9.52] |     -2.52 [-3.51, -1.49] |     -5.58 [-6.91, -4.10]
+    60    320     10.0 |  26.46  12.14  13.88 |  -14.32 [-17.72, -10.80] |     -1.74 [-2.75, -0.80] |     -4.40 [-5.64, -3.09]
+   120    228     20.0 |  25.10  12.14  13.97 |   -12.97 [-17.13, -8.80] |     -1.83 [-3.03, -0.54] |     -2.67 [-3.94, -1.35]
+   240    156     40.0 |  26.97  13.09  14.80 |   -13.88 [-18.92, -8.64] |     -1.70 [-3.13, -0.45] |     -2.35 [-3.83, -1.01]
+
+$ python scripts/staleness_table.py --results results/refcal_aami --data results/ids --split aami --runs p1_ppg --against diff_b1
+
+== p1_ppg, MAP MAE in mmHg
+ age G      n  minutes |   hold  model  blind |         model minus hold |        model minus blind |            minus diff_b1
+     1    172      0.2 |   5.40   3.96  10.23 |     -1.44 [-2.39, -0.43] |     -6.27 [-7.90, -4.60] |     -0.91 [-1.66, -0.16]
+     3    318      0.5 |  12.01   6.36  11.73 |     -5.65 [-7.22, -4.13] |     -5.37 [-6.89, -3.87] |     -1.78 [-2.57, -1.13]
+     6    485      1.0 |  17.91   8.26  12.97 |    -9.65 [-12.30, -7.44] |     -4.71 [-6.29, -3.25] |     -2.58 [-3.57, -1.60]
+    15    403      2.5 |  20.46   8.86  12.92 |   -11.60 [-14.29, -8.94] |     -4.06 [-5.74, -2.38] |     -3.45 [-4.49, -2.36]
+    30    365      5.0 |  23.27   9.54  12.95 |  -13.74 [-16.75, -10.67] |     -3.42 [-5.15, -1.84] |     -4.20 [-5.44, -2.92]
+    60    320     10.0 |  26.46  10.87  13.43 |  -15.59 [-18.94, -12.34] |     -2.56 [-4.14, -0.97] |     -4.93 [-6.27, -3.74]
+   120    228     20.0 |  25.10  10.16  13.47 |  -14.94 [-19.18, -10.66] |     -3.31 [-5.10, -1.40] |     -5.03 [-7.19, -3.18]
+   240    156     40.0 |  26.97  12.67  14.24 |   -14.30 [-19.43, -9.31] |     -1.57 [-4.08, +0.68] |     -5.79 [-8.09, -3.66]
+
+$ python scripts/staleness_table.py --results results/refcal_aami --data results/ids --split aami --runs p1_ppg --against p1_num --quantity sbp
+
+== p1_ppg, SBP MAE in mmHg
+ age G      n  minutes |   hold  model  blind |         model minus hold |        model minus blind |             minus p1_num
+     1    172      0.2 |   7.06   4.92  14.55 |     -2.14 [-3.22, -1.09] |    -9.64 [-12.15, -7.12] |     -2.49 [-3.45, -1.52]
+     3    318      0.5 |  15.68   9.32  17.00 |     -6.35 [-8.23, -4.58] |    -7.67 [-10.20, -5.17] |     -6.37 [-8.06, -4.91]
+     6    485      1.0 |  23.41  12.49  19.13 |   -10.92 [-13.97, -8.05] |     -6.65 [-9.19, -4.53] |   -10.06 [-12.57, -7.68]
+    15    403      2.5 |  26.49  13.67  19.08 |   -12.82 [-16.03, -9.62] |     -5.41 [-7.65, -3.29] |    -9.85 [-12.17, -7.35]
+    30    365      5.0 |  30.37  14.65  19.50 |  -15.72 [-19.18, -12.30] |     -4.85 [-7.11, -2.71] |    -9.44 [-11.96, -6.90]
+    60    320     10.0 |  35.08  16.71  19.95 |  -18.38 [-22.51, -14.44] |     -3.24 [-5.60, -1.10] |    -7.88 [-10.14, -5.58]
+   120    228     20.0 |  34.88  15.23  20.12 |  -19.65 [-27.01, -13.66] |     -4.90 [-7.63, -2.09] |    -7.15 [-10.31, -4.37]
+   240    156     40.0 |  36.22  19.75  22.35 |  -16.47 [-22.67, -10.09] |     -2.60 [-6.98, +0.97] |     -4.92 [-8.12, -2.39]
+
+===== 3. The 15,000-step generators on the AAMI test =====
+
+$ python scripts/refgen_table.py --results results/refcal_aami --data results/ids --split aami
+
+################ MAP ################
+
+1. By age of the reading: mae / crps / cov90 / width90
+   G     n |   hold        p1_ppg p1_ppg_robust |         p1_ppg_gen          |      p1_ppg_gen_robust     
+   1   172 |   5.40          3.96          4.15 |   4.27   3.25  0.767   13.0 |   4.36   3.10  0.919   22.2
+   6   485 |  17.91          8.26          9.40 |   8.43   6.65  0.660   20.8 |   9.32   6.89  0.781   29.4
+  30   365 |  23.27          9.54         10.95 |   9.73   7.33  0.753   27.1 |  10.77   7.88  0.767   32.6
+  60   320 |  26.46         10.87         12.14 |  10.95   8.32  0.719   29.5 |  11.74   8.66  0.738   34.1
+ 240   156 |  26.97         12.67         13.09 |  12.47   9.88  0.712   32.8 |  12.97   9.90  0.724   36.5
+
+2. Stage 1 test: mae / crps / cov90 / width90
+         fixed |  14.66  11.31  0.653   31.8 |  13.61  10.11  0.727   34.6
+           far |  15.49  11.91  0.679   35.8 |  14.97  11.24  0.703   37.9
+         other |  16.71  14.17  0.401   22.6 |  14.51  11.13  0.655   34.0
+
+3. Reading 30 segments old: mae / crps / cov90 / width90
+    as trained |   9.73   7.33  0.753   27.1 |  10.77   7.88  0.767   32.6
+  8 mmHg error |  10.97   8.29  0.707   28.0 |  11.25   8.24  0.748   32.9
+ reading alone |  15.54  12.22  0.575   30.2 |  14.49  11.00  0.649   33.9
+    no reading |  13.33   9.70  0.740   38.2 |  13.20   9.59  0.737   37.8
+
+A. Generator minus its regression model, error of the mean of the draws
+  past_g1: p1_ppg_gen - p1_ppg             n=  172  mae +0.32 [+0.04, +0.61]
+  past_g6: p1_ppg_gen - p1_ppg             n=  485  mae +0.17 [-0.15, +0.50]
+  past_g30: p1_ppg_gen - p1_ppg            n=  365  mae +0.19 [-0.18, +0.55]
+  past_g60: p1_ppg_gen - p1_ppg            n=  320  mae +0.08 [-0.33, +0.51]
+  past_g240: p1_ppg_gen - p1_ppg           n=  156  mae -0.20 [-0.98, +0.53]
+  past_g30_noise8: p1_ppg_gen - p1_ppg     n=  365  mae +0.24 [-0.15, +0.64]
+  fixed: p1_ppg_gen - p1_ppg               (a file is missing)
+  far: p1_ppg_gen - p1_ppg                 (a file is missing)
+  other: p1_ppg_gen - p1_ppg               (a file is missing)
+  past_g1: p1_ppg_gen_robust - p1_ppg_robust n=  172  mae +0.21 [-0.07, +0.48]
+  past_g6: p1_ppg_gen_robust - p1_ppg_robust n=  485  mae -0.09 [-0.35, +0.19]
+  past_g30: p1_ppg_gen_robust - p1_ppg_robust n=  365  mae -0.18 [-0.60, +0.19]
+  past_g60: p1_ppg_gen_robust - p1_ppg_robust n=  320  mae -0.39 [-0.86, +0.04]
+  past_g240: p1_ppg_gen_robust - p1_ppg_robust n=  156  mae -0.12 [-0.87, +0.57]
+  past_g30_noise8: p1_ppg_gen_robust - p1_ppg_robust n=  365  mae -0.21 [-0.60, +0.17]
+  fixed: p1_ppg_gen_robust - p1_ppg_robust (a file is missing)
+  far: p1_ppg_gen_robust - p1_ppg_robust   (a file is missing)
+  other: p1_ppg_gen_robust - p1_ppg_robust (a file is missing)
+
+B. p1_ppg_gen_robust minus p1_ppg_gen
+  past_g1                                  n=  172  mae +0.09 [-0.45, +0.60]   crps -0.15 [-0.61, +0.27]   cov +0.151 [+0.089, +0.215]   width +9.19 [+8.41, +9.96]   sd +2.43 [+2.26, +2.64]
+  past_g6                                  n=  485  mae +0.88 [+0.26, +1.56]   crps +0.24 [-0.29, +0.85]   cov +0.122 [+0.080, +0.171]   width +8.63 [+7.97, +9.33]   sd +2.32 [+2.14, +2.52]
+  past_g30                                 n=  365  mae +1.04 [+0.25, +1.77]   crps +0.54 [-0.04, +1.08]   cov +0.014 [-0.032, +0.062]   width +5.56 [+4.91, +6.32]   sd +1.56 [+1.37, +1.76]
+  past_g60                                 n=  320  mae +0.79 [-0.13, +1.62]   crps +0.35 [-0.35, +0.99]   cov +0.019 [-0.035, +0.069]   width +4.55 [+3.81, +5.29]   sd +1.29 [+1.09, +1.50]
+  past_g240                                n=  156  mae +0.50 [-0.31, +1.43]   crps +0.01 [-0.70, +0.80]   cov +0.013 [-0.044, +0.063]   width +3.71 [+2.50, +5.01]   sd +1.05 [+0.72, +1.39]
+  past_g30_noise8                          n=  365  mae +0.28 [-0.45, +1.06]   crps -0.05 [-0.61, +0.54]   cov +0.041 [-0.003, +0.085]   width +4.85 [+4.10, +5.62]   sd +1.38 [+1.17, +1.59]
+  past_g30_numbers                         n=  365  mae -1.05 [-1.66, -0.40]   crps -1.21 [-1.78, -0.62]   cov +0.074 [+0.034, +0.114]   width +3.68 [+3.26, +4.13]   sd +1.06 [+0.95, +1.18]
+  past_g30_blind                           n=  365  mae -0.13 [-0.32, +0.04]   crps -0.11 [-0.29, +0.04]   cov -0.003 [-0.012, +0.006]   width -0.43 [-0.61, -0.26]   sd -0.07 [-0.12, -0.03]
+  fixed                                    n=  666  mae -1.05 [-1.58, -0.52]   crps -1.20 [-1.60, -0.79]   cov +0.074 [+0.045, +0.103]   width +2.75 [+2.26, +3.24]   sd +0.81 [+0.67, +0.94]
+  far                                      n=  666  mae -0.52 [-1.26, +0.46]   crps -0.67 [-1.32, -0.02]   cov +0.024 [-0.009, +0.059]   width +2.15 [+1.68, +2.64]   sd +0.63 [+0.49, +0.75]
+  other                                    n=  666  mae -2.20 [-2.95, -1.42]   crps -3.04 [-3.67, -2.41]   cov +0.254 [+0.209, +0.303]   width +11.45 [+10.71, +12.24]   sd +3.08 [+2.89, +3.27]
+
+C. p1_ppg_gen: one condition minus another, same model
+  past_g6 - past_g1                        n=  152  mae +1.35 [+0.25, +2.53]   crps +1.06 [+0.13, +2.08]   cov -0.059 [-0.142, +0.025]   width +3.51 [+2.68, +4.31]   sd +0.92 [+0.71, +1.15]
+  past_g30 - past_g6                       n=  365  mae +1.45 [+0.50, +2.50]   crps +0.76 [-0.09, +1.77]   cov +0.093 [+0.033, +0.156]   width +7.21 [+6.15, +8.36]   sd +1.87 [+1.57, +2.19]
+  past_g60 - past_g30                      n=  320  mae +0.96 [+0.26, +1.71]   crps +0.68 [+0.17, +1.27]   cov -0.013 [-0.069, +0.038]   width +2.39 [+1.42, +3.35]   sd +0.64 [+0.39, +0.92]
+  past_g240 - past_g60                     n=  156  mae +0.23 [-1.38, +2.04]   crps +0.32 [-1.19, +1.99]   cov +0.032 [-0.041, +0.108]   width +2.70 [+1.37, +3.84]   sd +0.73 [+0.38, +1.04]
+  past_g240 - past_g1                      n=   62  mae +4.96 [+2.36, +7.88]   crps +4.12 [+2.06, +6.78]   cov -0.016 [-0.145, +0.097]   width +15.69 [+13.74, +17.96]   sd +4.13 [+3.58, +4.63]
+  past_g30_noise8 - past_g30               n=  365  mae +1.24 [+0.68, +1.76]   crps +0.96 [+0.51, +1.39]   cov -0.047 [-0.086, -0.009]   width +0.96 [+0.72, +1.20]   sd +0.25 [+0.19, +0.32]
+  past_g30_numbers - past_g30              n=  365  mae +5.81 [+4.08, +7.64]   crps +4.88 [+3.32, +6.48]   cov -0.178 [-0.260, -0.097]   width +3.13 [+2.20, +4.01]   sd +0.87 [+0.64, +1.11]
+  past_g30_blind - past_g30                n=  365  mae +3.60 [+2.08, +5.00]   crps +2.37 [+1.09, +3.63]   cov -0.014 [-0.092, +0.058]   width +11.16 [+9.95, +12.51]   sd +3.10 [+2.76, +3.42]
+  other - fixed                            n=  666  mae +2.06 [+0.92, +3.14]   crps +2.86 [+1.78, +3.97]   cov -0.252 [-0.311, -0.201]   width -9.26 [-10.36, -8.14]   sd -2.45 [-2.72, -2.16]
+  far - fixed                              n=  666  mae +0.83 [-0.07, +1.82]   crps +0.60 [-0.24, +1.36]   cov +0.026 [-0.016, +0.071]   width +3.93 [+3.22, +4.79]   sd +1.07 [+0.87, +1.33]
+   rank correlation between a segment's draw SD and its absolute error: past_g1 0.19  past_g30 0.30  past_g240 0.10  fixed 0.29  other -0.01  far 0.23
+
+C. p1_ppg_gen_robust: one condition minus another, same model
+  past_g6 - past_g1                        n=  152  mae +1.31 [+0.47, +2.39]   crps +0.97 [+0.25, +1.88]   cov -0.020 [-0.074, +0.027]   width +2.97 [+1.93, +4.08]   sd +0.82 [+0.53, +1.13]
+  past_g30 - past_g6                       n=  365  mae +1.96 [+1.07, +2.90]   crps +1.39 [+0.63, +2.21]   cov -0.022 [-0.066, +0.017]   width +4.11 [+3.20, +5.19]   sd +1.10 [+0.84, +1.38]
+  past_g60 - past_g30                      n=  320  mae +0.64 [+0.09, +1.20]   crps +0.44 [-0.04, +0.93]   cov -0.003 [-0.042, +0.036]   width +1.31 [+0.34, +2.22]   sd +0.36 [+0.09, +0.61]
+  past_g240 - past_g60                     n=  156  mae +0.08 [-1.12, +1.24]   crps +0.22 [-0.76, +1.30]   cov +0.000 [-0.051, +0.051]   width +1.07 [-0.30, +2.47]   sd +0.30 [-0.05, +0.71]
+  past_g240 - past_g1                      n=   62  mae +5.06 [+2.94, +7.27]   crps +3.92 [+2.14, +6.01]   cov -0.129 [-0.242, -0.032]   width +11.02 [+8.46, +13.47]   sd +2.95 [+2.29, +3.59]
+  past_g30_noise8 - past_g30               n=  365  mae +0.48 [+0.16, +0.79]   crps +0.37 [+0.13, +0.62]   cov -0.019 [-0.056, +0.018]   width +0.25 [+0.09, +0.43]   sd +0.07 [+0.03, +0.12]
+  past_g30_numbers - past_g30              n=  365  mae +3.72 [+2.52, +4.87]   crps +3.13 [+2.09, +4.21]   cov -0.118 [-0.185, -0.048]   width +1.24 [+0.27, +2.20]   sd +0.38 [+0.10, +0.63]
+  past_g30_blind - past_g30                n=  365  mae +2.43 [+1.55, +3.32]   crps +1.71 [+0.94, +2.54]   cov -0.030 [-0.078, +0.019]   width +5.17 [+4.17, +6.13]   sd +1.46 [+1.20, +1.73]
+  other - fixed                            n=  666  mae +0.90 [+0.15, +1.61]   crps +1.02 [+0.37, +1.64]   cov -0.072 [-0.115, -0.034]   width -0.56 [-1.20, +0.07]   sd -0.18 [-0.37, -0.01]
+  far - fixed                              n=  666  mae +1.36 [+0.51, +2.32]   crps +1.13 [+0.37, +1.83]   cov -0.024 [-0.060, +0.011]   width +3.33 [+2.48, +4.25]   sd +0.89 [+0.67, +1.14]
+   rank correlation between a segment's draw SD and its absolute error: past_g1 0.27  past_g30 0.28  past_g240 0.21  fixed 0.36  other 0.15  far 0.33
+
+################ SBP ################
+
+1. By age of the reading: mae / crps / cov90 / width90
+   G     n |   hold        p1_ppg p1_ppg_robust |         p1_ppg_gen          |      p1_ppg_gen_robust     
+   1   172 |   7.06          4.92          5.82 |   4.74   3.51  0.860   19.3 |   5.29   3.71  0.948   31.4
+   6   485 |  23.41         12.49         15.03 |  12.22   9.64  0.682   29.1 |  13.90  10.27  0.765   40.6
+  30   365 |  30.37         14.65         17.17 |  14.20  10.74  0.710   37.8 |  15.79  11.51  0.745   45.4
+  60   320 |  35.08         16.71         18.74 |  16.09  12.15  0.703   41.2 |  17.33  12.69  0.716   47.4
+ 240   156 |  36.22         19.75         21.04 |  17.85  13.88  0.692   45.8 |  18.54  13.98  0.692   51.3
+
+2. Stage 1 test: mae / crps / cov90 / width90
+         fixed |  16.70  12.25  0.760   49.5 |  17.32  12.56  0.769   51.4
+           far |  18.85  13.88  0.752   54.5 |  19.71  14.56  0.749   54.1
+         other |  20.07  16.27  0.477   34.6 |  18.99  14.32  0.697   49.2
+
+3. Reading 30 segments old: mae / crps / cov90 / width90
+    as trained |  14.20  10.74  0.710   37.8 |  15.79  11.51  0.745   45.4
+  8 mmHg error |  15.07  11.41  0.701   38.5 |  16.25  11.94  0.734   45.6
+ reading alone |  21.61  16.91  0.584   42.3 |  20.43  15.50  0.652   46.8
+    no reading |  18.88  13.84  0.737   53.0 |  18.59  13.59  0.740   52.4
+
+A. Generator minus its regression model, error of the mean of the draws
+  past_g1: p1_ppg_gen - p1_ppg             n=  172  mae -0.18 [-0.61, +0.29]
+  past_g6: p1_ppg_gen - p1_ppg             n=  485  mae -0.26 [-0.74, +0.17]
+  past_g30: p1_ppg_gen - p1_ppg            n=  365  mae -0.45 [-1.06, +0.14]
+  past_g60: p1_ppg_gen - p1_ppg            n=  320  mae -0.62 [-1.35, +0.05]
+  past_g240: p1_ppg_gen - p1_ppg           n=  156  mae -1.90 [-3.10, -0.66]
+  past_g30_noise8: p1_ppg_gen - p1_ppg     n=  365  mae -0.37 [-0.96, +0.24]
+  fixed: p1_ppg_gen - p1_ppg               (a file is missing)
+  far: p1_ppg_gen - p1_ppg                 (a file is missing)
+  other: p1_ppg_gen - p1_ppg               (a file is missing)
+  past_g1: p1_ppg_gen_robust - p1_ppg_robust n=  172  mae -0.53 [-1.10, +0.02]
+  past_g6: p1_ppg_gen_robust - p1_ppg_robust n=  485  mae -1.13 [-1.78, -0.48]
+  past_g30: p1_ppg_gen_robust - p1_ppg_robust n=  365  mae -1.39 [-2.19, -0.52]
+  past_g60: p1_ppg_gen_robust - p1_ppg_robust n=  320  mae -1.41 [-2.47, -0.47]
+  past_g240: p1_ppg_gen_robust - p1_ppg_robust n=  156  mae -2.50 [-3.63, -1.17]
+  past_g30_noise8: p1_ppg_gen_robust - p1_ppg_robust n=  365  mae -1.31 [-2.15, -0.53]
+  fixed: p1_ppg_gen_robust - p1_ppg_robust (a file is missing)
+  far: p1_ppg_gen_robust - p1_ppg_robust   (a file is missing)
+  other: p1_ppg_gen_robust - p1_ppg_robust (a file is missing)
+
+B. p1_ppg_gen_robust minus p1_ppg_gen
+  past_g1                                  n=  172  mae +0.55 [-0.11, +1.17]   crps +0.20 [-0.20, +0.59]   cov +0.087 [+0.039, +0.136]   width +12.05 [+10.93, +13.08]   sd +3.18 [+2.92, +3.41]
+  past_g6                                  n=  485  mae +1.67 [+0.80, +2.57]   crps +0.63 [-0.08, +1.38]   cov +0.082 [+0.049, +0.118]   width +11.56 [+10.52, +12.75]   sd +3.10 [+2.83, +3.39]
+  past_g30                                 n=  365  mae +1.59 [+0.76, +2.43]   crps +0.77 [+0.07, +1.47]   cov +0.036 [-0.005, +0.078]   width +7.57 [+6.26, +8.99]   sd +2.06 [+1.75, +2.44]
+  past_g60                                 n=  320  mae +1.24 [+0.31, +2.15]   crps +0.54 [-0.24, +1.34]   cov +0.013 [-0.027, +0.058]   width +6.20 [+4.94, +7.66]   sd +1.72 [+1.40, +2.08]
+  past_g240                                n=  156  mae +0.68 [-1.01, +2.81]   crps +0.11 [-1.50, +1.81]   cov +0.000 [-0.060, +0.047]   width +5.57 [+3.07, +8.53]   sd +1.51 [+0.87, +2.23]
+  past_g30_noise8                          n=  365  mae +1.18 [+0.41, +1.95]   crps +0.53 [-0.15, +1.22]   cov +0.033 [-0.003, +0.070]   width +7.12 [+5.87, +8.69]   sd +1.92 [+1.59, +2.30]
+  past_g30_numbers                         n=  365  mae -1.18 [-1.91, -0.45]   crps -1.41 [-2.02, -0.73]   cov +0.068 [+0.037, +0.100]   width +4.46 [+3.96, +5.06]   sd +1.27 [+1.12, +1.42]
+  past_g30_blind                           n=  365  mae -0.29 [-0.57, -0.05]   crps -0.25 [-0.52, -0.03]   cov +0.003 [-0.006, +0.013]   width -0.64 [-0.93, -0.36]   sd -0.16 [-0.23, -0.08]
+  fixed                                    n=  666  mae +0.62 [-0.23, +1.51]   crps +0.32 [-0.40, +0.97]   cov +0.009 [-0.019, +0.036]   width +1.91 [+1.07, +2.78]   sd +0.53 [+0.32, +0.78]
+  far                                      n=  666  mae +0.86 [-0.10, +1.89]   crps +0.67 [-0.14, +1.48]   cov -0.003 [-0.030, +0.028]   width -0.39 [-1.25, +0.50]   sd -0.08 [-0.31, +0.15]
+  other                                    n=  666  mae -1.08 [-2.54, +0.28]   crps -1.95 [-3.26, -0.74]   cov +0.219 [+0.170, +0.266]   width +14.57 [+13.40, +15.76]   sd +3.91 [+3.61, +4.20]
+
+C. p1_ppg_gen: one condition minus another, same model
+  past_g6 - past_g1                        n=  152  mae +2.50 [+1.27, +3.93]   crps +2.04 [+1.03, +3.36]   cov -0.079 [-0.147, -0.014]   width +4.66 [+3.56, +5.87]   sd +1.20 [+0.92, +1.51]
+  past_g30 - past_g6                       n=  365  mae +2.43 [+1.01, +4.07]   crps +1.43 [+0.13, +2.85]   cov +0.036 [-0.029, +0.101]   width +10.02 [+8.52, +11.58]   sd +2.63 [+2.23, +3.05]
+  past_g60 - past_g30                      n=  320  mae +1.60 [+0.40, +2.92]   crps +1.09 [+0.09, +2.12]   cov +0.016 [-0.055, +0.089]   width +3.53 [+2.23, +5.04]   sd +0.94 [+0.59, +1.34]
+  past_g240 - past_g60                     n=  156  mae +0.40 [-1.97, +2.85]   crps +0.45 [-1.50, +2.60]   cov +0.000 [-0.071, +0.069]   width +4.02 [+2.09, +5.61]   sd +1.09 [+0.59, +1.54]
+  past_g240 - past_g1                      n=   62  mae +7.48 [+3.56, +11.60]   crps +5.90 [+2.63, +9.60]   cov -0.097 [-0.226, +0.000]   width +22.80 [+19.81, +26.06]   sd +5.94 [+5.15, +6.81]
+  past_g30_noise8 - past_g30               n=  365  mae +0.87 [+0.28, +1.48]   crps +0.68 [+0.19, +1.18]   cov -0.008 [-0.051, +0.033]   width +0.74 [+0.38, +1.09]   sd +0.23 [+0.14, +0.32]
+  past_g30_numbers - past_g30              n=  365  mae +7.41 [+5.15, +9.65]   crps +6.17 [+4.28, +8.21]   cov -0.126 [-0.193, -0.054]   width +4.54 [+3.21, +5.95]   sd +1.18 [+0.80, +1.54]
+  past_g30_blind - past_g30                n=  365  mae +4.68 [+2.86, +6.91]   crps +3.10 [+1.52, +4.89]   cov +0.027 [-0.044, +0.105]   width +15.25 [+13.23, +17.34]   sd +4.17 [+3.67, +4.72]
+  other - fixed                            n=  666  mae +3.37 [+1.64, +5.12]   crps +4.02 [+2.57, +5.58]   cov -0.282 [-0.331, -0.230]   width -14.83 [-16.75, -12.91]   sd -4.03 [-4.52, -3.51]
+  far - fixed                              n=  666  mae +2.15 [+0.82, +3.51]   crps +1.64 [+0.52, +2.77]   cov -0.008 [-0.057, +0.039]   width +5.00 [+3.61, +6.40]   sd +1.34 [+0.99, +1.70]
+   rank correlation between a segment's draw SD and its absolute error: past_g1 0.29  past_g30 0.27  past_g240 0.18  fixed 0.19  other 0.02  far 0.21
+
+C. p1_ppg_gen_robust: one condition minus another, same model
+  past_g6 - past_g1                        n=  152  mae +2.64 [+1.45, +4.01]   crps +1.83 [+0.92, +2.94]   cov -0.059 [-0.104, -0.020]   width +4.19 [+2.70, +5.82]   sd +1.08 [+0.69, +1.48]
+  past_g30 - past_g6                       n=  365  mae +2.45 [+1.22, +3.85]   crps +1.79 [+0.68, +2.99]   cov -0.011 [-0.069, +0.042]   width +5.68 [+4.30, +7.23]   sd +1.52 [+1.15, +1.92]
+  past_g60 - past_g30                      n=  320  mae +1.36 [+0.44, +2.38]   crps +1.00 [+0.24, +1.83]   cov -0.016 [-0.061, +0.034]   width +1.89 [+0.65, +3.18]   sd +0.51 [+0.19, +0.84]
+  past_g240 - past_g60                     n=  156  mae +0.27 [-1.24, +1.87]   crps +0.40 [-0.95, +1.74]   cov -0.019 [-0.076, +0.027]   width +1.93 [+0.07, +3.95]   sd +0.48 [-0.04, +0.98]
+  past_g240 - past_g1                      n=   62  mae +7.15 [+3.64, +10.62]   crps +5.34 [+2.73, +8.18]   cov -0.113 [-0.210, -0.016]   width +15.95 [+12.55, +19.45]   sd +4.18 [+3.22, +5.13]
+  past_g30_noise8 - past_g30               n=  365  mae +0.47 [+0.06, +0.90]   crps +0.43 [+0.10, +0.72]   cov -0.011 [-0.041, +0.021]   width +0.30 [+0.06, +0.57]   sd +0.09 [+0.02, +0.16]
+  past_g30_numbers - past_g30              n=  365  mae +4.65 [+3.15, +6.08]   crps +4.00 [+2.62, +5.35]   cov -0.093 [-0.147, -0.041]   width +1.43 [+0.16, +2.75]   sd +0.39 [+0.01, +0.77]
+  past_g30_blind - past_g30                n=  365  mae +2.80 [+1.61, +4.17]   crps +2.08 [+1.04, +3.20]   cov -0.005 [-0.061, +0.047]   width +7.04 [+5.61, +8.44]   sd +1.95 [+1.58, +2.31]
+  other - fixed                            n=  666  mae +1.67 [+0.61, +2.67]   crps +1.76 [+0.83, +2.70]   cov -0.072 [-0.118, -0.030]   width -2.17 [-3.41, -1.03]   sd -0.65 [-0.96, -0.32]
+  far - fixed                              n=  666  mae +2.39 [+1.29, +3.61]   crps +1.99 [+0.97, +3.00]   cov -0.020 [-0.058, +0.015]   width +2.70 [+1.66, +3.82]   sd +0.73 [+0.45, +1.01]
+   rank correlation between a segment's draw SD and its absolute error: past_g1 0.22  past_g30 0.34  past_g240 0.30  fixed 0.35  other 0.18  far 0.30

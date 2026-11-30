@@ -1,0 +1,497 @@
+Generators given a past reading with its PPG (Tables 16 and 17): p1_ppg_gen and p1_ppg_gen_robust
+(15,000 steps), p1_ppg_gen_s45k and p1_ppg_gen_robust_s45k (45,000 steps), 19 draws, 50 sampling steps.
+"mae" is the error of the mean of the draws; "hit" is whether the truth lies inside the central 90%
+interval of the draws, "width" the width of that interval, "sd" the SD of the draws.
+Each "A minus B" line is a difference on the same test segments with a 95% interval from a bootstrap
+over the test patients (1,000 resamples). Units are mmHg unless stated. The scripts read the saved
+predictions (*.npz) and the patient codes, which are not in this repository.
+
+===== 1. The two 15,000-step generators, each against the regression model trained like it =====
+
+$ python scripts/refgen_table.py --data results/ids --runs p1_ppg_gen p1_ppg_gen_robust --reg p1_ppg p1_ppg_robust
+
+################ MAP ################
+
+1. By age of the reading: mae / crps / cov90 / width90
+   G     n |   hold        p1_ppg p1_ppg_robust |         p1_ppg_gen          |      p1_ppg_gen_robust     
+   1  5509 |   1.72          1.89          2.64 |   2.05   1.44  0.933   10.8 |   2.91   2.04  0.968   19.5
+   6  6163 |   3.71          2.86          3.48 |   3.04   2.16  0.885   13.5 |   3.71   2.60  0.941   21.2
+  30  6946 |   8.19          4.52          5.14 |   4.78   3.37  0.875   20.5 |   5.36   3.73  0.907   25.2
+  60  6762 |   9.89          5.15          5.75 |   5.41   3.82  0.878   23.2 |   6.03   4.18  0.890   27.0
+ 240  5366 |  11.87          6.40          6.81 |   6.55   4.65  0.854   26.6 |   7.02   4.90  0.880   30.2
+
+2. Stage 1 test: mae / crps / cov90 / width90
+         fixed |   7.88   5.66  0.814   27.7 |   7.46   5.21  0.865   30.0
+           far |   9.67   7.00  0.785   31.6 |   9.46   6.70  0.829   33.9
+         other |  13.42  11.34  0.392   18.1 |  10.54   7.76  0.736   31.0
+
+3. Reading 30 segments old: mae / crps / cov90 / width90
+    as trained |   4.78   3.37  0.875   20.5 |   5.36   3.73  0.907   25.2
+  8 mmHg error |   6.69   4.87  0.766   21.6 |   6.31   4.43  0.860   25.6
+ reading alone |   6.55   4.63  0.858   26.0 |   6.87   4.78  0.880   29.5
+    no reading |   9.03   6.31  0.848   34.9 |   9.06   6.34  0.847   34.5
+
+A. Generator minus its regression model, error of the mean of the draws
+  past_g1: p1_ppg_gen - p1_ppg             n= 5509  mae +0.16 [+0.13, +0.20]
+  past_g6: p1_ppg_gen - p1_ppg             n= 6163  mae +0.17 [+0.13, +0.22]
+  past_g30: p1_ppg_gen - p1_ppg            n= 6946  mae +0.26 [+0.19, +0.32]
+  past_g60: p1_ppg_gen - p1_ppg            n= 6762  mae +0.26 [+0.17, +0.37]
+  past_g240: p1_ppg_gen - p1_ppg           n= 5366  mae +0.15 [-0.01, +0.29]
+  past_g30_noise8: p1_ppg_gen - p1_ppg     n= 6946  mae +0.13 [+0.06, +0.20]
+  fixed: p1_ppg_gen - p1_ppg               (a file is missing)
+  far: p1_ppg_gen - p1_ppg                 (a file is missing)
+  other: p1_ppg_gen - p1_ppg               (a file is missing)
+  past_g1: p1_ppg_gen_robust - p1_ppg_robust n= 5509  mae +0.26 [+0.21, +0.32]
+  past_g6: p1_ppg_gen_robust - p1_ppg_robust n= 6163  mae +0.24 [+0.18, +0.29]
+  past_g30: p1_ppg_gen_robust - p1_ppg_robust n= 6946  mae +0.22 [+0.16, +0.30]
+  past_g60: p1_ppg_gen_robust - p1_ppg_robust n= 6762  mae +0.27 [+0.19, +0.36]
+  past_g240: p1_ppg_gen_robust - p1_ppg_robust n= 5366  mae +0.21 [+0.10, +0.33]
+  past_g30_noise8: p1_ppg_gen_robust - p1_ppg_robust n= 6946  mae +0.13 [+0.05, +0.20]
+  fixed: p1_ppg_gen_robust - p1_ppg_robust n= 7200  mae +0.70 [+0.57, +0.84]
+  far: p1_ppg_gen_robust - p1_ppg_robust   n= 7200  mae +0.13 [-0.11, +0.37]
+  other: p1_ppg_gen_robust - p1_ppg_robust n= 7200  mae +0.38 [+0.27, +0.49]
+
+B. p1_ppg_gen_robust minus p1_ppg_gen
+  past_g1                                  n= 5509  mae +0.86 [+0.71, +1.03]   crps +0.59 [+0.51, +0.67]   cov +0.035 [+0.026, +0.045]   width +8.71 [+8.50, +8.90]   sd +2.30 [+2.25, +2.35]
+  past_g6                                  n= 6163  mae +0.68 [+0.53, +0.83]   crps +0.44 [+0.35, +0.53]   cov +0.057 [+0.046, +0.067]   width +7.66 [+7.45, +7.86]   sd +2.04 [+1.99, +2.09]
+  past_g30                                 n= 6946  mae +0.58 [+0.43, +0.74]   crps +0.36 [+0.26, +0.46]   cov +0.032 [+0.022, +0.041]   width +4.73 [+4.47, +4.99]   sd +1.31 [+1.24, +1.37]
+  past_g60                                 n= 6762  mae +0.61 [+0.44, +0.79]   crps +0.37 [+0.24, +0.48]   cov +0.012 [+0.003, +0.021]   width +3.78 [+3.51, +4.04]   sd +1.07 [+1.00, +1.14]
+  past_g240                                n= 5366  mae +0.48 [+0.26, +0.70]   crps +0.25 [+0.10, +0.41]   cov +0.026 [+0.014, +0.037]   width +3.56 [+3.29, +3.81]   sd +1.02 [+0.95, +1.09]
+  past_g30_noise8                          n= 6946  mae -0.38 [-0.52, -0.22]   crps -0.44 [-0.55, -0.32]   cov +0.094 [+0.081, +0.108]   width +4.08 [+3.80, +4.34]   sd +1.14 [+1.07, +1.21]
+  past_g30_numbers                         n= 6946  mae +0.32 [+0.13, +0.52]   crps +0.15 [+0.02, +0.29]   cov +0.022 [+0.011, +0.033]   width +3.51 [+3.35, +3.68]   sd +1.00 [+0.95, +1.04]
+  past_g30_blind                           n= 6946  mae +0.03 [-0.02, +0.08]   crps +0.03 [-0.01, +0.07]   cov -0.000 [-0.007, +0.006]   width -0.34 [-0.50, -0.17]   sd -0.06 [-0.10, -0.02]
+  fixed                                    n= 7200  mae -0.42 [-0.63, -0.18]   crps -0.46 [-0.61, -0.30]   cov +0.051 [+0.037, +0.064]   width +2.32 [+2.07, +2.58]   sd +0.67 [+0.60, +0.74]
+  far                                      n= 7200  mae -0.21 [-0.63, +0.23]   crps -0.30 [-0.59, +0.01]   cov +0.043 [+0.026, +0.062]   width +2.37 [+2.02, +2.76]   sd +0.68 [+0.58, +0.78]
+  other                                    n= 7200  mae -2.88 [-3.25, -2.52]   crps -3.58 [-3.92, -3.21]   cov +0.344 [+0.324, +0.364]   width +12.97 [+12.65, +13.31]   sd +3.50 [+3.40, +3.59]
+
+C. p1_ppg_gen: one condition minus another, same model
+  past_g6 - past_g1                        n= 4858  mae +1.06 [+0.94, +1.19]   crps +0.77 [+0.68, +0.86]   cov -0.048 [-0.060, -0.035]   width +2.85 [+2.70, +3.01]   sd +0.72 [+0.68, +0.76]
+  past_g30 - past_g6                       n= 5986  mae +1.84 [+1.65, +2.03]   crps +1.29 [+1.16, +1.43]   cov -0.017 [-0.030, -0.005]   width +7.03 [+6.78, +7.28]   sd +1.82 [+1.75, +1.88]
+  past_g60 - past_g30                      n= 6750  mae +0.68 [+0.56, +0.79]   crps +0.49 [+0.40, +0.57]   cov -0.001 [-0.009, +0.008]   width +2.77 [+2.64, +2.90]   sd +0.73 [+0.69, +0.77]
+  past_g240 - past_g60                     n= 5366  mae +1.48 [+1.21, +1.77]   crps +1.10 [+0.90, +1.33]   cov -0.041 [-0.057, -0.027]   width +3.52 [+3.29, +3.77]   sd +0.95 [+0.88, +1.01]
+  past_g240 - past_g1                      n= 3996  mae +4.67 [+4.23, +5.20]   crps +3.34 [+2.98, +3.72]   cov -0.083 [-0.109, -0.059]   width +16.00 [+15.54, +16.44]   sd +4.16 [+4.04, +4.29]
+  past_g30_noise8 - past_g30               n= 6946  mae +1.91 [+1.78, +2.04]   crps +1.50 [+1.41, +1.60]   cov -0.109 [-0.122, -0.096]   width +1.10 [+1.05, +1.16]   sd +0.29 [+0.27, +0.31]
+  past_g30_numbers - past_g30              n= 6946  mae +1.77 [+1.55, +1.97]   crps +1.26 [+1.10, +1.42]   cov -0.017 [-0.030, -0.004]   width +5.52 [+5.24, +5.83]   sd +1.47 [+1.39, +1.56]
+  past_g30_blind - past_g30                n= 6946  mae +4.25 [+3.62, +4.89]   crps +2.94 [+2.48, +3.41]   cov -0.027 [-0.056, -0.002]   width +14.43 [+14.02, +14.80]   sd +3.95 [+3.84, +4.05]
+  other - fixed                            n= 7200  mae +5.54 [+5.03, +6.07]   crps +5.68 [+5.17, +6.22]   cov -0.422 [-0.441, -0.403]   width -9.60 [-10.05, -9.18]   sd -2.53 [-2.65, -2.42]
+  far - fixed                              n= 7200  mae +1.79 [+1.31, +2.31]   crps +1.34 [+0.93, +1.77]   cov -0.029 [-0.055, -0.005]   width +3.89 [+3.38, +4.38]   sd +1.07 [+0.93, +1.21]
+   rank correlation between a segment's draw SD and its absolute error: past_g1 0.19  past_g30 0.22  past_g240 0.11  fixed 0.17  other 0.02  far 0.02
+
+C. p1_ppg_gen_robust: one condition minus another, same model
+  past_g6 - past_g1                        n= 4858  mae +0.91 [+0.80, +1.02]   crps +0.63 [+0.56, +0.71]   cov -0.031 [-0.038, -0.023]   width +1.77 [+1.65, +1.90]   sd +0.46 [+0.43, +0.50]
+  past_g30 - past_g6                       n= 5986  mae +1.73 [+1.57, +1.88]   crps +1.21 [+1.08, +1.32]   cov -0.036 [-0.045, -0.027]   width +4.14 [+3.90, +4.41]   sd +1.09 [+1.02, +1.17]
+  past_g60 - past_g30                      n= 6750  mae +0.72 [+0.62, +0.82]   crps +0.48 [+0.41, +0.56]   cov -0.019 [-0.026, -0.012]   width +1.83 [+1.66, +1.97]   sd +0.49 [+0.45, +0.53]
+  past_g240 - past_g60                     n= 5366  mae +1.35 [+1.10, +1.62]   crps +0.97 [+0.77, +1.17]   cov -0.024 [-0.037, -0.012]   width +3.49 [+3.21, +3.78]   sd +0.95 [+0.87, +1.03]
+  past_g240 - past_g1                      n= 3996  mae +4.37 [+3.93, +4.81]   crps +3.05 [+2.72, +3.40]   cov -0.095 [-0.117, -0.074]   width +10.84 [+10.39, +11.31]   sd +2.89 [+2.77, +3.01]
+  past_g30_noise8 - past_g30               n= 6946  mae +0.95 [+0.86, +1.04]   crps +0.70 [+0.63, +0.76]   cov -0.047 [-0.055, -0.040]   width +0.45 [+0.41, +0.49]   sd +0.12 [+0.11, +0.13]
+  past_g30_numbers - past_g30              n= 6946  mae +1.51 [+1.31, +1.71]   crps +1.05 [+0.91, +1.20]   cov -0.027 [-0.037, -0.017]   width +4.29 [+4.00, +4.58]   sd +1.16 [+1.08, +1.24]
+  past_g30_blind - past_g30                n= 6946  mae +3.70 [+3.20, +4.26]   crps +2.61 [+2.22, +3.02]   cov -0.060 [-0.081, -0.040]   width +9.35 [+8.94, +9.76]   sd +2.58 [+2.46, +2.69]
+  other - fixed                            n= 7200  mae +3.08 [+2.67, +3.55]   crps +2.56 [+2.20, +2.95]   cov -0.130 [-0.150, -0.110]   width +1.05 [+0.70, +1.38]   sd +0.29 [+0.20, +0.39]
+  far - fixed                              n= 7200  mae +2.00 [+1.53, +2.55]   crps +1.50 [+1.11, +1.92]   cov -0.037 [-0.057, -0.018]   width +3.94 [+3.52, +4.44]   sd +1.08 [+0.96, +1.22]
+   rank correlation between a segment's draw SD and its absolute error: past_g1 0.22  past_g30 0.23  past_g240 0.14  fixed 0.17  other 0.00  far 0.10
+
+################ SBP ################
+
+1. By age of the reading: mae / crps / cov90 / width90
+   G     n |   hold        p1_ppg p1_ppg_robust |         p1_ppg_gen          |      p1_ppg_gen_robust     
+   1  5509 |   2.16          2.62          3.97 |   2.43   1.76  0.962   15.9 |   3.76   2.68  0.979   27.6
+   6  6163 |   4.92          4.23          5.25 |   4.08   2.92  0.908   19.8 |   5.12   3.56  0.950   29.9
+  30  6946 |  11.23          6.89          7.76 |   6.94   4.89  0.880   29.6 |   7.65   5.31  0.904   35.4
+  60  6762 |  13.51          7.71          8.61 |   7.81   5.49  0.879   33.5 |   8.57   5.97  0.892   37.9
+ 240  5366 |  16.25          9.19          9.70 |   9.25   6.53  0.865   38.6 |   9.78   6.82  0.883   42.4
+
+2. Stage 1 test: mae / crps / cov90 / width90
+         fixed |  11.86   8.32  0.826   43.7 |  11.16   7.76  0.855   45.4
+           far |  12.92   9.17  0.830   49.1 |  12.88   9.08  0.848   50.1
+         other |  20.89  17.39  0.400   29.2 |  15.49  11.38  0.736   46.0
+
+3. Reading 30 segments old: mae / crps / cov90 / width90
+    as trained |   6.94   4.89  0.880   29.6 |   7.65   5.31  0.904   35.4
+  8 mmHg error |   8.47   6.04  0.822   30.8 |   8.54   5.97  0.871   36.0
+ reading alone |   9.50   6.73  0.857   37.3 |   9.87   6.87  0.874   41.2
+    no reading |  12.43   8.73  0.853   48.9 |  12.46   8.75  0.849   48.1
+
+A. Generator minus its regression model, error of the mean of the draws
+  past_g1: p1_ppg_gen - p1_ppg             n= 5509  mae -0.19 [-0.27, -0.11]
+  past_g6: p1_ppg_gen - p1_ppg             n= 6163  mae -0.15 [-0.24, -0.06]
+  past_g30: p1_ppg_gen - p1_ppg            n= 6946  mae +0.05 [-0.08, +0.20]
+  past_g60: p1_ppg_gen - p1_ppg            n= 6762  mae +0.10 [-0.07, +0.27]
+  past_g240: p1_ppg_gen - p1_ppg           n= 5366  mae +0.06 [-0.21, +0.30]
+  past_g30_noise8: p1_ppg_gen - p1_ppg     n= 6946  mae -0.05 [-0.17, +0.07]
+  fixed: p1_ppg_gen - p1_ppg               (a file is missing)
+  far: p1_ppg_gen - p1_ppg                 (a file is missing)
+  other: p1_ppg_gen - p1_ppg               (a file is missing)
+  past_g1: p1_ppg_gen_robust - p1_ppg_robust n= 5509  mae -0.21 [-0.38, -0.04]
+  past_g6: p1_ppg_gen_robust - p1_ppg_robust n= 6163  mae -0.13 [-0.31, +0.05]
+  past_g30: p1_ppg_gen_robust - p1_ppg_robust n= 6946  mae -0.11 [-0.33, +0.09]
+  past_g60: p1_ppg_gen_robust - p1_ppg_robust n= 6762  mae -0.03 [-0.30, +0.21]
+  past_g240: p1_ppg_gen_robust - p1_ppg_robust n= 5366  mae +0.08 [-0.22, +0.38]
+  past_g30_noise8: p1_ppg_gen_robust - p1_ppg_robust n= 6946  mae -0.18 [-0.38, +0.04]
+  fixed: p1_ppg_gen_robust - p1_ppg_robust n= 7200  mae +0.73 [+0.45, +1.03]
+  far: p1_ppg_gen_robust - p1_ppg_robust   n= 7200  mae +0.05 [-0.35, +0.45]
+  other: p1_ppg_gen_robust - p1_ppg_robust n= 7200  mae +0.93 [+0.52, +1.36]
+
+B. p1_ppg_gen_robust minus p1_ppg_gen
+  past_g1                                  n= 5509  mae +1.33 [+1.17, +1.51]   crps +0.92 [+0.83, +1.02]   cov +0.017 [+0.010, +0.023]   width +11.66 [+11.36, +11.97]   sd +3.06 [+2.99, +3.14]
+  past_g6                                  n= 6163  mae +1.04 [+0.88, +1.19]   crps +0.65 [+0.55, +0.75]   cov +0.042 [+0.033, +0.050]   width +10.12 [+9.80, +10.45]   sd +2.67 [+2.59, +2.75]
+  past_g30                                 n= 6946  mae +0.71 [+0.55, +0.88]   crps +0.42 [+0.31, +0.54]   cov +0.024 [+0.015, +0.033]   width +5.79 [+5.40, +6.20]   sd +1.58 [+1.47, +1.69]
+  past_g60                                 n= 6762  mae +0.76 [+0.58, +0.93]   crps +0.48 [+0.35, +0.59]   cov +0.013 [+0.005, +0.022]   width +4.38 [+3.96, +4.80]   sd +1.21 [+1.11, +1.33]
+  past_g240                                n= 5366  mae +0.53 [+0.28, +0.76]   crps +0.29 [+0.13, +0.46]   cov +0.018 [+0.008, +0.028]   width +3.81 [+3.40, +4.22]   sd +1.08 [+0.97, +1.18]
+  past_g30_noise8                          n= 6946  mae +0.07 [-0.10, +0.25]   crps -0.06 [-0.18, +0.05]   cov +0.049 [+0.038, +0.059]   width +5.21 [+4.82, +5.62]   sd +1.43 [+1.32, +1.53]
+  past_g30_numbers                         n= 6946  mae +0.37 [+0.18, +0.59]   crps +0.14 [+0.01, +0.27]   cov +0.017 [+0.008, +0.026]   width +3.88 [+3.64, +4.14]   sd +1.08 [+1.03, +1.14]
+  past_g30_blind                           n= 6946  mae +0.03 [-0.05, +0.12]   crps +0.02 [-0.04, +0.07]   cov -0.005 [-0.012, +0.003]   width -0.76 [-1.04, -0.51]   sd -0.19 [-0.25, -0.14]
+  fixed                                    n= 7200  mae -0.70 [-0.96, -0.44]   crps -0.56 [-0.75, -0.36]   cov +0.028 [+0.018, +0.039]   width +1.63 [+1.26, +2.01]   sd +0.47 [+0.38, +0.57]
+  far                                      n= 7200  mae -0.04 [-0.40, +0.35]   crps -0.09 [-0.38, +0.20]   cov +0.017 [+0.007, +0.029]   width +1.05 [+0.46, +1.63]   sd +0.30 [+0.15, +0.47]
+  other                                    n= 7200  mae -5.39 [-6.00, -4.78]   crps -6.01 [-6.62, -5.45]   cov +0.336 [+0.315, +0.356]   width +16.73 [+16.09, +17.40]   sd +4.48 [+4.32, +4.66]
+
+C. p1_ppg_gen: one condition minus another, same model
+  past_g6 - past_g1                        n= 4858  mae +1.76 [+1.59, +1.93]   crps +1.24 [+1.11, +1.38]   cov -0.059 [-0.070, -0.049]   width +3.96 [+3.74, +4.19]   sd +1.02 [+0.96, +1.08]
+  past_g30 - past_g6                       n= 5986  mae +2.98 [+2.74, +3.26]   crps +2.08 [+1.89, +2.28]   cov -0.035 [-0.046, -0.024]   width +9.96 [+9.59, +10.34]   sd +2.59 [+2.50, +2.69]
+  past_g60 - past_g30                      n= 6750  mae +0.93 [+0.77, +1.09]   crps +0.64 [+0.51, +0.76]   cov -0.002 [-0.010, +0.007]   width +3.97 [+3.77, +4.16]   sd +1.05 [+1.00, +1.11]
+  past_g240 - past_g60                     n= 5366  mae +1.92 [+1.55, +2.32]   crps +1.40 [+1.13, +1.71]   cov -0.031 [-0.045, -0.017]   width +5.32 [+5.01, +5.65]   sd +1.43 [+1.35, +1.53]
+  past_g240 - past_g1                      n= 3996  mae +7.09 [+6.52, +7.72]   crps +4.97 [+4.55, +5.45]   cov -0.104 [-0.126, -0.081]   width +22.90 [+22.20, +23.66]   sd +6.00 [+5.82, +6.19]
+  past_g30_noise8 - past_g30               n= 6946  mae +1.53 [+1.39, +1.67]   crps +1.15 [+1.05, +1.25]   cov -0.058 [-0.067, -0.049]   width +1.22 [+1.14, +1.30]   sd +0.33 [+0.31, +0.35]
+  past_g30_numbers - past_g30              n= 6946  mae +2.56 [+2.25, +2.89]   crps +1.84 [+1.61, +2.09]   cov -0.022 [-0.036, -0.010]   width +7.70 [+7.22, +8.18]   sd +2.04 [+1.92, +2.17]
+  past_g30_blind - past_g30                n= 6946  mae +5.49 [+4.71, +6.32]   crps +3.84 [+3.21, +4.47]   cov -0.027 [-0.051, -0.005]   width +19.30 [+18.61, +20.08]   sd +5.24 [+5.04, +5.45]
+  other - fixed                            n= 7200  mae +9.03 [+8.07, +9.99]   crps +9.07 [+8.16, +10.03]   cov -0.427 [-0.447, -0.406]   width -14.51 [-15.21, -13.80]   sd -3.85 [-4.04, -3.67]
+  far - fixed                              n= 7200  mae +1.06 [+0.33, +1.84]   crps +0.85 [+0.29, +1.48]   cov +0.004 [-0.021, +0.026]   width +5.34 [+4.47, +6.21]   sd +1.48 [+1.24, +1.73]
+   rank correlation between a segment's draw SD and its absolute error: past_g1 0.19  past_g30 0.23  past_g240 0.11  fixed 0.25  other 0.19  far 0.05
+
+C. p1_ppg_gen_robust: one condition minus another, same model
+  past_g6 - past_g1                        n= 4858  mae +1.50 [+1.35, +1.65]   crps +0.97 [+0.86, +1.08]   cov -0.033 [-0.040, -0.025]   width +2.40 [+2.22, +2.59]   sd +0.63 [+0.58, +0.68]
+  past_g30 - past_g6                       n= 5986  mae +2.69 [+2.46, +2.91]   crps +1.87 [+1.69, +2.05]   cov -0.050 [-0.059, -0.041]   width +5.70 [+5.36, +6.11]   sd +1.51 [+1.42, +1.62]
+  past_g60 - past_g30                      n= 6750  mae +0.98 [+0.85, +1.12]   crps +0.69 [+0.59, +0.80]   cov -0.013 [-0.020, -0.006]   width +2.53 [+2.30, +2.74]   sd +0.68 [+0.62, +0.75]
+  past_g240 - past_g60                     n= 5366  mae +1.71 [+1.39, +2.10]   crps +1.22 [+0.98, +1.50]   cov -0.021 [-0.033, -0.009]   width +5.00 [+4.60, +5.40]   sd +1.35 [+1.23, +1.45]
+  past_g240 - past_g1                      n= 3996  mae +6.39 [+5.80, +6.95]   crps +4.40 [+3.95, +4.87]   cov -0.106 [-0.126, -0.084]   width +15.10 [+14.40, +15.77]   sd +4.03 [+3.85, +4.22]
+  past_g30_noise8 - past_g30               n= 6946  mae +0.89 [+0.78, +1.01]   crps +0.66 [+0.59, +0.74]   cov -0.033 [-0.040, -0.026]   width +0.64 [+0.57, +0.70]   sd +0.18 [+0.16, +0.20]
+  past_g30_numbers - past_g30              n= 6946  mae +2.22 [+1.91, +2.54]   crps +1.56 [+1.35, +1.78]   cov -0.029 [-0.041, -0.019]   width +5.79 [+5.36, +6.23]   sd +1.55 [+1.44, +1.67]
+  past_g30_blind - past_g30                n= 6946  mae +4.81 [+4.15, +5.52]   crps +3.43 [+2.94, +4.02]   cov -0.055 [-0.077, -0.034]   width +12.75 [+12.13, +13.36]   sd +3.47 [+3.29, +3.65]
+  other - fixed                            n= 7200  mae +4.34 [+3.74, +5.01]   crps +3.62 [+3.11, +4.16]   cov -0.119 [-0.137, -0.103]   width +0.59 [-0.05, +1.24]   sd +0.16 [-0.01, +0.35]
+  far - fixed                              n= 7200  mae +1.72 [+1.10, +2.39]   crps +1.32 [+0.86, +1.81]   cov -0.007 [-0.023, +0.009]   width +4.76 [+4.07, +5.46]   sd +1.31 [+1.11, +1.51]
+   rank correlation between a segment's draw SD and its absolute error: past_g1 0.22  past_g30 0.23  past_g240 0.13  fixed 0.17  other 0.06  far 0.10
+
+===== 2. 45,000 against 15,000 training steps, and the 45,000-step runs against the regression =====
+
+$ python scripts/refgen_table.py --data results/ids --runs p1_ppg_gen p1_ppg_gen_s45k --reg p1_ppg p1_ppg
+
+################ MAP ################
+
+1. By age of the reading: mae / crps / cov90 / width90
+   G     n |   hold        p1_ppg        p1_ppg |         p1_ppg_gen          |       p1_ppg_gen_s45k      
+   1  5509 |   1.72          1.89          1.89 |   2.05   1.44  0.933   10.8 |   1.97   1.37  0.921   10.5
+   6  6163 |   3.71          2.86          2.86 |   3.04   2.16  0.885   13.5 |   2.97   2.09  0.887   13.8
+  30  6946 |   8.19          4.52          4.52 |   4.78   3.37  0.875   20.5 |   4.62   3.24  0.873   19.9
+  60  6762 |   9.89          5.15          5.15 |   5.41   3.82  0.878   23.2 |   5.25   3.70  0.864   22.0
+ 240  5366 |  11.87          6.40          6.40 |   6.55   4.65  0.854   26.6 |   6.41   4.54  0.845   25.2
+
+2. Stage 1 test: mae / crps / cov90 / width90
+         fixed |   7.88   5.66  0.814   27.7 |   7.58   5.40  0.802   26.0
+           far |   9.67   7.00  0.785   31.6 |           not run          
+         other |  13.42  11.34  0.392   18.1 |  12.73  10.45  0.472   21.1
+
+3. Reading 30 segments old: mae / crps / cov90 / width90
+    as trained |   4.78   3.37  0.875   20.5 |   4.62   3.24  0.873   19.9
+  8 mmHg error |   6.69   4.87  0.766   21.6 |           not run          
+ reading alone |   6.55   4.63  0.858   26.0 |           not run          
+    no reading |   9.03   6.31  0.848   34.9 |           not run          
+
+A. Generator minus its regression model, error of the mean of the draws
+  past_g1: p1_ppg_gen - p1_ppg             n= 5509  mae +0.16 [+0.13, +0.20]
+  past_g6: p1_ppg_gen - p1_ppg             n= 6163  mae +0.17 [+0.13, +0.22]
+  past_g30: p1_ppg_gen - p1_ppg            n= 6946  mae +0.26 [+0.19, +0.32]
+  past_g60: p1_ppg_gen - p1_ppg            n= 6762  mae +0.26 [+0.17, +0.37]
+  past_g240: p1_ppg_gen - p1_ppg           n= 5366  mae +0.15 [-0.01, +0.29]
+  past_g30_noise8: p1_ppg_gen - p1_ppg     n= 6946  mae +0.13 [+0.06, +0.20]
+  fixed: p1_ppg_gen - p1_ppg               (a file is missing)
+  far: p1_ppg_gen - p1_ppg                 (a file is missing)
+  other: p1_ppg_gen - p1_ppg               (a file is missing)
+  past_g1: p1_ppg_gen_s45k - p1_ppg        n= 5509  mae +0.08 [+0.04, +0.13]
+  past_g6: p1_ppg_gen_s45k - p1_ppg        n= 6163  mae +0.10 [+0.06, +0.15]
+  past_g30: p1_ppg_gen_s45k - p1_ppg       n= 6946  mae +0.10 [+0.05, +0.16]
+  past_g60: p1_ppg_gen_s45k - p1_ppg       n= 6762  mae +0.10 [+0.03, +0.18]
+  past_g240: p1_ppg_gen_s45k - p1_ppg      n= 5366  mae +0.01 [-0.09, +0.12]
+  past_g30_noise8: p1_ppg_gen_s45k - p1_ppg (a file is missing)
+  fixed: p1_ppg_gen_s45k - p1_ppg          (a file is missing)
+  far: p1_ppg_gen_s45k - p1_ppg            (a file is missing)
+  other: p1_ppg_gen_s45k - p1_ppg          (a file is missing)
+
+B. p1_ppg_gen_s45k minus p1_ppg_gen
+  past_g1                                  n= 5509  mae -0.08 [-0.11, -0.03]   crps -0.07 [-0.09, -0.04]   cov -0.012 [-0.020, -0.004]   width -0.25 [-0.36, -0.13]   sd -0.16 [-0.19, -0.13]
+  past_g6                                  n= 6163  mae -0.07 [-0.12, -0.02]   crps -0.07 [-0.10, -0.04]   cov +0.003 [-0.005, +0.011]   width +0.23 [+0.11, +0.36]   sd -0.04 [-0.07, -0.01]
+  past_g30                                 n= 6946  mae -0.16 [-0.22, -0.09]   crps -0.13 [-0.17, -0.09]   cov -0.002 [-0.011, +0.006]   width -0.53 [-0.70, -0.36]   sd -0.20 [-0.24, -0.15]
+  past_g60                                 n= 6762  mae -0.16 [-0.23, -0.08]   crps -0.12 [-0.17, -0.06]   cov -0.013 [-0.020, -0.006]   width -1.19 [-1.36, -1.02]   sd -0.35 [-0.39, -0.31]
+  past_g240                                n= 5366  mae -0.14 [-0.28, +0.01]   crps -0.10 [-0.20, +0.00]   cov -0.010 [-0.020, +0.001]   width -1.44 [-1.65, -1.23]   sd -0.38 [-0.43, -0.33]
+  past_g30_noise8                          (a file is missing)
+  past_g30_numbers                         (a file is missing)
+  past_g30_blind                           (a file is missing)
+  fixed                                    n= 7200  mae -0.29 [-0.53, -0.04]   crps -0.26 [-0.43, -0.07]   cov -0.013 [-0.025, -0.000]   width -1.67 [-1.89, -1.45]   sd -0.45 [-0.51, -0.40]
+  far                                      (a file is missing)
+  other                                    n= 7200  mae -0.69 [-0.89, -0.50]   crps -0.89 [-1.08, -0.71]   cov +0.080 [+0.067, +0.093]   width +3.00 [+2.63, +3.37]   sd +0.74 [+0.65, +0.83]
+
+C. p1_ppg_gen: one condition minus another, same model
+  past_g6 - past_g1                        n= 4858  mae +1.06 [+0.93, +1.19]   crps +0.77 [+0.68, +0.86]   cov -0.048 [-0.059, -0.036]   width +2.85 [+2.69, +3.02]   sd +0.72 [+0.68, +0.76]
+  past_g30 - past_g6                       n= 5986  mae +1.84 [+1.65, +2.02]   crps +1.29 [+1.16, +1.43]   cov -0.017 [-0.030, -0.004]   width +7.03 [+6.79, +7.28]   sd +1.82 [+1.75, +1.89]
+  past_g60 - past_g30                      n= 6750  mae +0.68 [+0.56, +0.79]   crps +0.49 [+0.39, +0.57]   cov -0.001 [-0.009, +0.007]   width +2.77 [+2.63, +2.90]   sd +0.73 [+0.70, +0.77]
+  past_g240 - past_g60                     n= 5366  mae +1.48 [+1.19, +1.79]   crps +1.10 [+0.90, +1.34]   cov -0.041 [-0.057, -0.027]   width +3.52 [+3.31, +3.75]   sd +0.95 [+0.89, +1.01]
+  past_g240 - past_g1                      n= 3996  mae +4.67 [+4.20, +5.13]   crps +3.34 [+2.98, +3.70]   cov -0.083 [-0.110, -0.059]   width +16.00 [+15.58, +16.46]   sd +4.16 [+4.05, +4.29]
+  past_g30_noise8 - past_g30               n= 6946  mae +1.91 [+1.79, +2.03]   crps +1.50 [+1.40, +1.60]   cov -0.109 [-0.121, -0.098]   width +1.10 [+1.05, +1.17]   sd +0.29 [+0.27, +0.30]
+  past_g30_numbers - past_g30              n= 6946  mae +1.77 [+1.54, +2.00]   crps +1.26 [+1.10, +1.42]   cov -0.017 [-0.031, -0.005]   width +5.52 [+5.23, +5.82]   sd +1.47 [+1.39, +1.55]
+  past_g30_blind - past_g30                n= 6946  mae +4.25 [+3.68, +4.94]   crps +2.94 [+2.49, +3.44]   cov -0.027 [-0.055, -0.001]   width +14.43 [+14.04, +14.82]   sd +3.95 [+3.84, +4.05]
+  other - fixed                            n= 7200  mae +5.54 [+5.03, +6.05]   crps +5.68 [+5.18, +6.16]   cov -0.422 [-0.443, -0.401]   width -9.60 [-10.00, -9.17]   sd -2.53 [-2.64, -2.42]
+  far - fixed                              n= 7200  mae +1.79 [+1.28, +2.36]   crps +1.34 [+0.94, +1.73]   cov -0.029 [-0.054, -0.006]   width +3.89 [+3.42, +4.39]   sd +1.07 [+0.94, +1.21]
+   rank correlation between a segment's draw SD and its absolute error: past_g1 0.19  past_g30 0.22  past_g240 0.11  fixed 0.17  other 0.02  far 0.02
+
+C. p1_ppg_gen_s45k: one condition minus another, same model
+  past_g6 - past_g1                        n= 4858  mae +1.08 [+0.97, +1.20]   crps +0.78 [+0.70, +0.87]   cov -0.037 [-0.047, -0.027]   width +3.30 [+3.13, +3.49]   sd +0.84 [+0.79, +0.89]
+  past_g30 - past_g6                       n= 5986  mae +1.75 [+1.59, +1.92]   crps +1.23 [+1.10, +1.35]   cov -0.019 [-0.030, -0.008]   width +6.29 [+6.03, +6.56]   sd +1.66 [+1.59, +1.74]
+  past_g60 - past_g30                      n= 6750  mae +0.67 [+0.57, +0.78]   crps +0.49 [+0.41, +0.58]   cov -0.011 [-0.021, -0.002]   width +2.11 [+1.99, +2.23]   sd +0.58 [+0.54, +0.61]
+  past_g240 - past_g60                     n= 5366  mae +1.47 [+1.21, +1.72]   crps +1.09 [+0.88, +1.31]   cov -0.034 [-0.049, -0.019]   width +3.42 [+3.19, +3.65]   sd +0.95 [+0.88, +1.01]
+  past_g240 - past_g1                      n= 3996  mae +4.64 [+4.22, +5.11]   crps +3.32 [+3.00, +3.68]   cov -0.084 [-0.106, -0.060]   width +14.76 [+14.27, +15.25]   sd +3.93 [+3.81, +4.07]
+  past_g30_noise8 - past_g30               (a file is missing)
+  past_g30_numbers - past_g30              (a file is missing)
+  past_g30_blind - past_g30                (a file is missing)
+  other - fixed                            n= 7200  mae +5.15 [+4.62, +5.64]   crps +5.05 [+4.57, +5.53]   cov -0.330 [-0.350, -0.310]   width -4.93 [-5.36, -4.51]   sd -1.34 [-1.47, -1.22]
+  far - fixed                              (a file is missing)
+   rank correlation between a segment's draw SD and its absolute error: past_g1 0.22  past_g30 0.28  past_g240 0.17  fixed 0.21  other 0.02
+
+################ SBP ################
+
+1. By age of the reading: mae / crps / cov90 / width90
+   G     n |   hold        p1_ppg        p1_ppg |         p1_ppg_gen          |       p1_ppg_gen_s45k      
+   1  5509 |   2.16          2.62          2.62 |   2.43   1.76  0.962   15.9 |   2.35   1.65  0.952   15.1
+   6  6163 |   4.92          4.23          4.23 |   4.08   2.92  0.908   19.8 |   4.03   2.83  0.901   19.8
+  30  6946 |  11.23          6.89          6.89 |   6.94   4.89  0.880   29.6 |   6.69   4.68  0.876   28.8
+  60  6762 |  13.51          7.71          7.71 |   7.81   5.49  0.879   33.5 |   7.58   5.32  0.869   31.9
+ 240  5366 |  16.25          9.19          9.19 |   9.25   6.53  0.865   38.6 |   9.06   6.37  0.854   36.6
+
+2. Stage 1 test: mae / crps / cov90 / width90
+         fixed |  11.86   8.32  0.826   43.7 |  10.61   7.48  0.832   39.8
+           far |  12.92   9.17  0.830   49.1 |           not run          
+         other |  20.89  17.39  0.400   29.2 |  20.65  16.79  0.476   34.5
+
+3. Reading 30 segments old: mae / crps / cov90 / width90
+    as trained |   6.94   4.89  0.880   29.6 |   6.69   4.68  0.876   28.8
+  8 mmHg error |   8.47   6.04  0.822   30.8 |           not run          
+ reading alone |   9.50   6.73  0.857   37.3 |           not run          
+    no reading |  12.43   8.73  0.853   48.9 |           not run          
+
+A. Generator minus its regression model, error of the mean of the draws
+  past_g1: p1_ppg_gen - p1_ppg             n= 5509  mae -0.19 [-0.26, -0.11]
+  past_g6: p1_ppg_gen - p1_ppg             n= 6163  mae -0.15 [-0.23, -0.06]
+  past_g30: p1_ppg_gen - p1_ppg            n= 6946  mae +0.05 [-0.09, +0.18]
+  past_g60: p1_ppg_gen - p1_ppg            n= 6762  mae +0.10 [-0.07, +0.27]
+  past_g240: p1_ppg_gen - p1_ppg           n= 5366  mae +0.06 [-0.20, +0.30]
+  past_g30_noise8: p1_ppg_gen - p1_ppg     n= 6946  mae -0.05 [-0.18, +0.08]
+  fixed: p1_ppg_gen - p1_ppg               (a file is missing)
+  far: p1_ppg_gen - p1_ppg                 (a file is missing)
+  other: p1_ppg_gen - p1_ppg               (a file is missing)
+  past_g1: p1_ppg_gen_s45k - p1_ppg        n= 5509  mae -0.26 [-0.34, -0.19]
+  past_g6: p1_ppg_gen_s45k - p1_ppg        n= 6163  mae -0.21 [-0.29, -0.12]
+  past_g30: p1_ppg_gen_s45k - p1_ppg       n= 6946  mae -0.20 [-0.33, -0.06]
+  past_g60: p1_ppg_gen_s45k - p1_ppg       n= 6762  mae -0.13 [-0.29, +0.03]
+  past_g240: p1_ppg_gen_s45k - p1_ppg      n= 5366  mae -0.14 [-0.35, +0.06]
+  past_g30_noise8: p1_ppg_gen_s45k - p1_ppg (a file is missing)
+  fixed: p1_ppg_gen_s45k - p1_ppg          (a file is missing)
+  far: p1_ppg_gen_s45k - p1_ppg            (a file is missing)
+  other: p1_ppg_gen_s45k - p1_ppg          (a file is missing)
+
+B. p1_ppg_gen_s45k minus p1_ppg_gen
+  past_g1                                  n= 5509  mae -0.08 [-0.13, -0.03]   crps -0.11 [-0.14, -0.08]   cov -0.011 [-0.016, -0.005]   width -0.84 [-1.01, -0.65]   sd -0.34 [-0.38, -0.30]
+  past_g6                                  n= 6163  mae -0.05 [-0.13, +0.01]   crps -0.09 [-0.13, -0.04]   cov -0.007 [-0.016, +0.002]   width -0.00 [-0.24, +0.23]   sd -0.13 [-0.19, -0.08]
+  past_g30                                 n= 6946  mae -0.25 [-0.35, -0.14]   crps -0.21 [-0.28, -0.13]   cov -0.004 [-0.012, +0.005]   width -0.77 [-1.06, -0.46]   sd -0.29 [-0.36, -0.22]
+  past_g60                                 n= 6762  mae -0.23 [-0.36, -0.10]   crps -0.17 [-0.26, -0.08]   cov -0.009 [-0.017, -0.001]   width -1.63 [-1.93, -1.33]   sd -0.49 [-0.57, -0.42]
+  past_g240                                n= 5366  mae -0.20 [-0.40, +0.03]   crps -0.15 [-0.29, +0.01]   cov -0.012 [-0.022, -0.002]   width -2.05 [-2.39, -1.66]   sd -0.54 [-0.63, -0.46]
+  past_g30_noise8                          (a file is missing)
+  past_g30_numbers                         (a file is missing)
+  past_g30_blind                           (a file is missing)
+  fixed                                    n= 7200  mae -1.24 [-1.51, -0.97]   crps -0.84 [-1.03, -0.66]   cov +0.006 [-0.003, +0.017]   width -3.94 [-4.34, -3.56]   sd -1.06 [-1.16, -0.96]
+  far                                      (a file is missing)
+  other                                    n= 7200  mae -0.23 [-0.45, -0.02]   crps -0.60 [-0.79, -0.41]   cov +0.076 [+0.063, +0.089]   width +5.23 [+4.61, +5.88]   sd +1.31 [+1.15, +1.47]
+
+C. p1_ppg_gen: one condition minus another, same model
+  past_g6 - past_g1                        n= 4858  mae +1.76 [+1.59, +1.92]   crps +1.24 [+1.11, +1.38]   cov -0.059 [-0.070, -0.050]   width +3.96 [+3.75, +4.18]   sd +1.02 [+0.96, +1.08]
+  past_g30 - past_g6                       n= 5986  mae +2.98 [+2.73, +3.24]   crps +2.08 [+1.88, +2.29]   cov -0.035 [-0.046, -0.024]   width +9.96 [+9.58, +10.30]   sd +2.59 [+2.51, +2.69]
+  past_g60 - past_g30                      n= 6750  mae +0.93 [+0.76, +1.09]   crps +0.64 [+0.52, +0.76]   cov -0.002 [-0.011, +0.006]   width +3.97 [+3.77, +4.19]   sd +1.05 [+1.00, +1.11]
+  past_g240 - past_g60                     n= 5366  mae +1.92 [+1.55, +2.30]   crps +1.40 [+1.11, +1.69]   cov -0.031 [-0.046, -0.018]   width +5.32 [+5.00, +5.66]   sd +1.43 [+1.34, +1.53]
+  past_g240 - past_g1                      n= 3996  mae +7.09 [+6.55, +7.73]   crps +4.97 [+4.56, +5.44]   cov -0.104 [-0.127, -0.082]   width +22.90 [+22.21, +23.58]   sd +6.00 [+5.82, +6.19]
+  past_g30_noise8 - past_g30               n= 6946  mae +1.53 [+1.38, +1.67]   crps +1.15 [+1.05, +1.25]   cov -0.058 [-0.067, -0.049]   width +1.22 [+1.14, +1.30]   sd +0.33 [+0.31, +0.35]
+  past_g30_numbers - past_g30              n= 6946  mae +2.56 [+2.22, +2.86]   crps +1.84 [+1.59, +2.10]   cov -0.022 [-0.036, -0.009]   width +7.70 [+7.23, +8.18]   sd +2.04 [+1.92, +2.16]
+  past_g30_blind - past_g30                n= 6946  mae +5.49 [+4.71, +6.36]   crps +3.84 [+3.26, +4.47]   cov -0.027 [-0.051, -0.004]   width +19.30 [+18.60, +20.09]   sd +5.24 [+5.05, +5.45]
+  other - fixed                            n= 7200  mae +9.03 [+8.12, +10.10]   crps +9.07 [+8.18, +10.02]   cov -0.427 [-0.448, -0.404]   width -14.51 [-15.23, -13.78]   sd -3.85 [-4.03, -3.67]
+  far - fixed                              n= 7200  mae +1.06 [+0.35, +1.81]   crps +0.85 [+0.29, +1.44]   cov +0.004 [-0.020, +0.025]   width +5.34 [+4.45, +6.23]   sd +1.48 [+1.23, +1.72]
+   rank correlation between a segment's draw SD and its absolute error: past_g1 0.19  past_g30 0.23  past_g240 0.11  fixed 0.25  other 0.19  far 0.05
+
+C. p1_ppg_gen_s45k: one condition minus another, same model
+  past_g6 - past_g1                        n= 4858  mae +1.80 [+1.63, +1.98]   crps +1.27 [+1.15, +1.39]   cov -0.056 [-0.067, -0.046]   width +4.77 [+4.52, +5.05]   sd +1.22 [+1.16, +1.29]
+  past_g30 - past_g6                       n= 5986  mae +2.81 [+2.56, +3.06]   crps +1.96 [+1.77, +2.14]   cov -0.030 [-0.041, -0.020]   width +9.25 [+8.85, +9.64]   sd +2.45 [+2.35, +2.57]
+  past_g60 - past_g30                      n= 6750  mae +0.92 [+0.77, +1.07]   crps +0.66 [+0.55, +0.78]   cov -0.007 [-0.016, +0.001]   width +3.10 [+2.91, +3.29]   sd +0.85 [+0.80, +0.91]
+  past_g240 - past_g60                     n= 5366  mae +1.89 [+1.55, +2.25]   crps +1.38 [+1.13, +1.66]   cov -0.028 [-0.043, -0.014]   width +5.13 [+4.78, +5.52]   sd +1.42 [+1.33, +1.53]
+  past_g240 - past_g1                      n= 3996  mae +6.95 [+6.43, +7.54]   crps +4.90 [+4.50, +5.35]   cov -0.105 [-0.126, -0.084]   width +21.69 [+20.97, +22.45]   sd +5.80 [+5.60, +6.03]
+  past_g30_noise8 - past_g30               (a file is missing)
+  past_g30_numbers - past_g30              (a file is missing)
+  past_g30_blind - past_g30                (a file is missing)
+  other - fixed                            n= 7200  mae +10.04 [+8.96, +11.25]   crps +9.30 [+8.34, +10.41]   cov -0.357 [-0.380, -0.331]   width -5.35 [-6.16, -4.52]   sd -1.49 [-1.70, -1.27]
+  far - fixed                              (a file is missing)
+   rank correlation between a segment's draw SD and its absolute error: past_g1 0.21  past_g30 0.29  past_g240 0.16  fixed 0.21  other 0.12
+
+$ python scripts/refgen_table.py --data results/ids --runs p1_ppg_gen_robust p1_ppg_gen_robust_s45k --reg p1_ppg_robust p1_ppg_robust
+
+################ MAP ################
+
+1. By age of the reading: mae / crps / cov90 / width90
+   G     n |   hold p1_ppg_robust p1_ppg_robust |      p1_ppg_gen_robust      |   p1_ppg_gen_robust_s45k   
+   1  5509 |   1.72          2.64          2.64 |   2.91   2.04  0.968   19.5 |   2.79   1.93  0.958   17.4
+   6  6163 |   3.71          3.48          3.48 |   3.71   2.60  0.941   21.2 |   3.61   2.51  0.931   19.6
+  30  6946 |   8.19          5.14          5.14 |   5.36   3.73  0.907   25.2 |   5.20   3.60  0.901   24.1
+  60  6762 |   9.89          5.75          5.75 |   6.03   4.18  0.890   27.0 |   5.78   4.02  0.885   25.8
+ 240  5366 |  11.87          6.81          6.81 |   7.02   4.90  0.880   30.2 |   6.86   4.79  0.867   28.4
+
+2. Stage 1 test: mae / crps / cov90 / width90
+         fixed |   7.46   5.21  0.865   30.0 |   7.05   4.94  0.859   28.2
+           far |   9.46   6.70  0.829   33.9 |           not run          
+         other |  10.54   7.76  0.736   31.0 |   9.56   6.84  0.807   33.3
+
+3. Reading 30 segments old: mae / crps / cov90 / width90
+    as trained |   5.36   3.73  0.907   25.2 |   5.20   3.60  0.901   24.1
+  8 mmHg error |   6.31   4.43  0.860   25.6 |           not run          
+ reading alone |   6.87   4.78  0.880   29.5 |           not run          
+    no reading |   9.06   6.34  0.847   34.5 |           not run          
+
+A. Generator minus its regression model, error of the mean of the draws
+  past_g1: p1_ppg_gen_robust - p1_ppg_robust n= 5509  mae +0.26 [+0.21, +0.32]
+  past_g6: p1_ppg_gen_robust - p1_ppg_robust n= 6163  mae +0.24 [+0.18, +0.30]
+  past_g30: p1_ppg_gen_robust - p1_ppg_robust n= 6946  mae +0.22 [+0.15, +0.30]
+  past_g60: p1_ppg_gen_robust - p1_ppg_robust n= 6762  mae +0.27 [+0.20, +0.35]
+  past_g240: p1_ppg_gen_robust - p1_ppg_robust n= 5366  mae +0.21 [+0.10, +0.33]
+  past_g30_noise8: p1_ppg_gen_robust - p1_ppg_robust n= 6946  mae +0.13 [+0.05, +0.20]
+  fixed: p1_ppg_gen_robust - p1_ppg_robust n= 7200  mae +0.70 [+0.56, +0.83]
+  far: p1_ppg_gen_robust - p1_ppg_robust   n= 7200  mae +0.13 [-0.10, +0.36]
+  other: p1_ppg_gen_robust - p1_ppg_robust n= 7200  mae +0.38 [+0.28, +0.50]
+  past_g1: p1_ppg_gen_robust_s45k - p1_ppg_robust n= 5509  mae +0.15 [+0.09, +0.21]
+  past_g6: p1_ppg_gen_robust_s45k - p1_ppg_robust n= 6163  mae +0.14 [+0.07, +0.20]
+  past_g30: p1_ppg_gen_robust_s45k - p1_ppg_robust n= 6946  mae +0.06 [-0.02, +0.15]
+  past_g60: p1_ppg_gen_robust_s45k - p1_ppg_robust n= 6762  mae +0.03 [-0.07, +0.12]
+  past_g240: p1_ppg_gen_robust_s45k - p1_ppg_robust n= 5366  mae +0.05 [-0.08, +0.19]
+  past_g30_noise8: p1_ppg_gen_robust_s45k - p1_ppg_robust (a file is missing)
+  fixed: p1_ppg_gen_robust_s45k - p1_ppg_robust n= 7200  mae +0.29 [+0.16, +0.40]
+  far: p1_ppg_gen_robust_s45k - p1_ppg_robust (a file is missing)
+  other: p1_ppg_gen_robust_s45k - p1_ppg_robust n= 7200  mae -0.60 [-0.75, -0.45]
+
+B. p1_ppg_gen_robust_s45k minus p1_ppg_gen_robust
+  past_g1                                  n= 5509  mae -0.11 [-0.17, -0.06]   crps -0.10 [-0.13, -0.07]   cov -0.009 [-0.013, -0.005]   width -2.09 [-2.23, -1.95]   sd -0.57 [-0.60, -0.53]
+  past_g6                                  n= 6163  mae -0.10 [-0.16, -0.05]   crps -0.09 [-0.12, -0.05]   cov -0.010 [-0.015, -0.005]   width -1.64 [-1.79, -1.51]   sd -0.45 [-0.49, -0.41]
+  past_g30                                 n= 6946  mae -0.16 [-0.23, -0.08]   crps -0.13 [-0.18, -0.08]   cov -0.006 [-0.011, -0.001]   width -1.10 [-1.29, -0.91]   sd -0.31 [-0.36, -0.26]
+  past_g60                                 n= 6762  mae -0.25 [-0.33, -0.16]   crps -0.16 [-0.22, -0.10]   cov -0.005 [-0.010, -0.000]   width -1.14 [-1.35, -0.93]   sd -0.32 [-0.37, -0.26]
+  past_g240                                n= 5366  mae -0.17 [-0.30, -0.04]   crps -0.11 [-0.20, -0.03]   cov -0.013 [-0.021, -0.007]   width -1.83 [-2.06, -1.59]   sd -0.50 [-0.56, -0.43]
+  past_g30_noise8                          (a file is missing)
+  past_g30_numbers                         (a file is missing)
+  past_g30_blind                           (a file is missing)
+  fixed                                    n= 7200  mae -0.41 [-0.51, -0.31]   crps -0.27 [-0.35, -0.19]   cov -0.006 [-0.012, +0.000]   width -1.81 [-2.02, -1.63]   sd -0.50 [-0.55, -0.44]
+  far                                      (a file is missing)
+  other                                    n= 7200  mae -0.98 [-1.18, -0.78]   crps -0.92 [-1.09, -0.77]   cov +0.071 [+0.058, +0.084]   width +2.24 [+1.95, +2.50]   sd +0.60 [+0.52, +0.68]
+
+C. p1_ppg_gen_robust: one condition minus another, same model
+  past_g6 - past_g1                        n= 4858  mae +0.91 [+0.80, +1.03]   crps +0.63 [+0.56, +0.72]   cov -0.031 [-0.038, -0.023]   width +1.77 [+1.63, +1.91]   sd +0.46 [+0.42, +0.50]
+  past_g30 - past_g6                       n= 5986  mae +1.73 [+1.57, +1.90]   crps +1.21 [+1.09, +1.32]   cov -0.036 [-0.045, -0.027]   width +4.14 [+3.89, +4.41]   sd +1.09 [+1.03, +1.16]
+  past_g60 - past_g30                      n= 6750  mae +0.72 [+0.62, +0.81]   crps +0.48 [+0.41, +0.56]   cov -0.019 [-0.025, -0.011]   width +1.83 [+1.67, +1.99]   sd +0.49 [+0.45, +0.53]
+  past_g240 - past_g60                     n= 5366  mae +1.35 [+1.11, +1.61]   crps +0.97 [+0.78, +1.16]   cov -0.024 [-0.038, -0.012]   width +3.49 [+3.20, +3.80]   sd +0.95 [+0.87, +1.02]
+  past_g240 - past_g1                      n= 3996  mae +4.37 [+3.97, +4.81]   crps +3.05 [+2.72, +3.41]   cov -0.095 [-0.119, -0.075]   width +10.84 [+10.40, +11.31]   sd +2.89 [+2.76, +3.01]
+  past_g30_noise8 - past_g30               n= 6946  mae +0.95 [+0.87, +1.05]   crps +0.70 [+0.64, +0.75]   cov -0.047 [-0.054, -0.039]   width +0.45 [+0.41, +0.49]   sd +0.12 [+0.11, +0.13]
+  past_g30_numbers - past_g30              n= 6946  mae +1.51 [+1.31, +1.73]   crps +1.05 [+0.91, +1.19]   cov -0.027 [-0.036, -0.017]   width +4.29 [+4.01, +4.59]   sd +1.16 [+1.07, +1.24]
+  past_g30_blind - past_g30                n= 6946  mae +3.70 [+3.19, +4.27]   crps +2.61 [+2.23, +2.99]   cov -0.060 [-0.083, -0.038]   width +9.35 [+8.94, +9.74]   sd +2.58 [+2.47, +2.69]
+  other - fixed                            n= 7200  mae +3.08 [+2.65, +3.52]   crps +2.56 [+2.19, +2.96]   cov -0.130 [-0.151, -0.110]   width +1.05 [+0.72, +1.38]   sd +0.29 [+0.20, +0.38]
+  far - fixed                              n= 7200  mae +2.00 [+1.51, +2.53]   crps +1.50 [+1.13, +1.95]   cov -0.037 [-0.056, -0.019]   width +3.94 [+3.51, +4.46]   sd +1.08 [+0.96, +1.22]
+   rank correlation between a segment's draw SD and its absolute error: past_g1 0.22  past_g30 0.23  past_g240 0.14  fixed 0.17  other 0.00  far 0.10
+
+C. p1_ppg_gen_robust_s45k: one condition minus another, same model
+  past_g6 - past_g1                        n= 4858  mae +0.90 [+0.80, +1.02]   crps +0.64 [+0.55, +0.72]   cov -0.031 [-0.038, -0.024]   width +2.23 [+2.07, +2.40]   sd +0.58 [+0.54, +0.63]
+  past_g30 - past_g6                       n= 5986  mae +1.67 [+1.52, +1.83]   crps +1.16 [+1.05, +1.27]   cov -0.032 [-0.041, -0.022]   width +4.71 [+4.44, +4.99]   sd +1.25 [+1.18, +1.32]
+  past_g60 - past_g30                      n= 6750  mae +0.63 [+0.53, +0.72]   crps +0.45 [+0.37, +0.52]   cov -0.018 [-0.026, -0.011]   width +1.79 [+1.65, +1.93]   sd +0.48 [+0.44, +0.52]
+  past_g240 - past_g60                     n= 5366  mae +1.40 [+1.17, +1.63]   crps +1.01 [+0.82, +1.20]   cov -0.032 [-0.045, -0.019]   width +2.86 [+2.63, +3.11]   sd +0.78 [+0.72, +0.84]
+  past_g240 - past_g1                      n= 3996  mae +4.29 [+3.92, +4.71]   crps +3.02 [+2.69, +3.35]   cov -0.099 [-0.120, -0.078]   width +11.16 [+10.71, +11.65]   sd +2.98 [+2.85, +3.10]
+  past_g30_noise8 - past_g30               (a file is missing)
+  past_g30_numbers - past_g30              (a file is missing)
+  past_g30_blind - past_g30                (a file is missing)
+  other - fixed                            n= 7200  mae +2.51 [+2.05, +3.02]   crps +1.90 [+1.52, +2.30]   cov -0.053 [-0.075, -0.032]   width +5.10 [+4.79, +5.39]   sd +1.39 [+1.32, +1.47]
+  far - fixed                              (a file is missing)
+   rank correlation between a segment's draw SD and its absolute error: past_g1 0.17  past_g30 0.24  past_g240 0.16  fixed 0.18  other 0.04
+
+################ SBP ################
+
+1. By age of the reading: mae / crps / cov90 / width90
+   G     n |   hold p1_ppg_robust p1_ppg_robust |      p1_ppg_gen_robust      |   p1_ppg_gen_robust_s45k   
+   1  5509 |   2.16          3.97          3.97 |   3.76   2.68  0.979   27.6 |   3.56   2.49  0.975   24.3
+   6  6163 |   4.92          5.25          5.25 |   5.12   3.56  0.950   29.9 |   4.94   3.41  0.942   27.2
+  30  6946 |  11.23          7.76          7.76 |   7.65   5.31  0.904   35.4 |   7.40   5.12  0.900   33.6
+  60  6762 |  13.51          8.61          8.61 |   8.57   5.97  0.892   37.9 |   8.21   5.72  0.887   36.1
+ 240  5366 |  16.25          9.70          9.70 |   9.78   6.82  0.883   42.4 |   9.52   6.64  0.869   39.8
+
+2. Stage 1 test: mae / crps / cov90 / width90
+         fixed |  11.16   7.76  0.855   45.4 |  11.40   8.04  0.826   41.9
+           far |  12.88   9.08  0.848   50.1 |           not run          
+         other |  15.49  11.38  0.736   46.0 |  13.52   9.71  0.802   46.8
+
+3. Reading 30 segments old: mae / crps / cov90 / width90
+    as trained |   7.65   5.31  0.904   35.4 |   7.40   5.12  0.900   33.6
+  8 mmHg error |   8.54   5.97  0.871   36.0 |           not run          
+ reading alone |   9.87   6.87  0.874   41.2 |           not run          
+    no reading |  12.46   8.75  0.849   48.1 |           not run          
+
+A. Generator minus its regression model, error of the mean of the draws
+  past_g1: p1_ppg_gen_robust - p1_ppg_robust n= 5509  mae -0.21 [-0.38, -0.04]
+  past_g6: p1_ppg_gen_robust - p1_ppg_robust n= 6163  mae -0.13 [-0.32, +0.05]
+  past_g30: p1_ppg_gen_robust - p1_ppg_robust n= 6946  mae -0.11 [-0.34, +0.10]
+  past_g60: p1_ppg_gen_robust - p1_ppg_robust n= 6762  mae -0.03 [-0.27, +0.20]
+  past_g240: p1_ppg_gen_robust - p1_ppg_robust n= 5366  mae +0.08 [-0.21, +0.38]
+  past_g30_noise8: p1_ppg_gen_robust - p1_ppg_robust n= 6946  mae -0.18 [-0.38, +0.02]
+  fixed: p1_ppg_gen_robust - p1_ppg_robust n= 7200  mae +0.73 [+0.44, +1.02]
+  far: p1_ppg_gen_robust - p1_ppg_robust   n= 7200  mae +0.05 [-0.37, +0.49]
+  other: p1_ppg_gen_robust - p1_ppg_robust n= 7200  mae +0.93 [+0.51, +1.36]
+  past_g1: p1_ppg_gen_robust_s45k - p1_ppg_robust n= 5509  mae -0.41 [-0.58, -0.25]
+  past_g6: p1_ppg_gen_robust_s45k - p1_ppg_robust n= 6163  mae -0.31 [-0.49, -0.14]
+  past_g30: p1_ppg_gen_robust_s45k - p1_ppg_robust n= 6946  mae -0.36 [-0.63, -0.12]
+  past_g60: p1_ppg_gen_robust_s45k - p1_ppg_robust n= 6762  mae -0.40 [-0.68, -0.12]
+  past_g240: p1_ppg_gen_robust_s45k - p1_ppg_robust n= 5366  mae -0.18 [-0.52, +0.13]
+  past_g30_noise8: p1_ppg_gen_robust_s45k - p1_ppg_robust (a file is missing)
+  fixed: p1_ppg_gen_robust_s45k - p1_ppg_robust n= 7200  mae +0.97 [+0.63, +1.27]
+  far: p1_ppg_gen_robust_s45k - p1_ppg_robust (a file is missing)
+  other: p1_ppg_gen_robust_s45k - p1_ppg_robust n= 7200  mae -1.05 [-1.31, -0.80]
+
+B. p1_ppg_gen_robust_s45k minus p1_ppg_gen_robust
+  past_g1                                  n= 5509  mae -0.20 [-0.29, -0.12]   crps -0.19 [-0.24, -0.14]   cov -0.004 [-0.008, -0.001]   width -3.31 [-3.50, -3.13]   sd -0.90 [-0.94, -0.85]
+  past_g6                                  n= 6163  mae -0.18 [-0.27, -0.10]   crps -0.15 [-0.20, -0.11]   cov -0.009 [-0.013, -0.004]   width -2.67 [-2.87, -2.46]   sd -0.73 [-0.77, -0.67]
+  past_g30                                 n= 6946  mae -0.25 [-0.35, -0.14]   crps -0.19 [-0.26, -0.12]   cov -0.004 [-0.009, +0.001]   width -1.74 [-2.00, -1.48]   sd -0.47 [-0.55, -0.41]
+  past_g60                                 n= 6762  mae -0.37 [-0.50, -0.24]   crps -0.25 [-0.33, -0.15]   cov -0.005 [-0.011, +0.001]   width -1.73 [-2.00, -1.44]   sd -0.46 [-0.53, -0.38]
+  past_g240                                n= 5366  mae -0.26 [-0.44, -0.10]   crps -0.18 [-0.30, -0.04]   cov -0.014 [-0.023, -0.006]   width -2.60 [-2.91, -2.24]   sd -0.68 [-0.77, -0.58]
+  past_g30_noise8                          (a file is missing)
+  past_g30_numbers                         (a file is missing)
+  past_g30_blind                           (a file is missing)
+  fixed                                    n= 7200  mae +0.24 [+0.07, +0.43]   crps +0.27 [+0.14, +0.41]   cov -0.029 [-0.037, -0.021]   width -3.44 [-3.70, -3.19]   sd -0.91 [-0.98, -0.84]
+  far                                      (a file is missing)
+  other                                    n= 7200  mae -1.97 [-2.41, -1.58]   crps -1.67 [-1.98, -1.36]   cov +0.066 [+0.053, +0.080]   width +0.81 [+0.30, +1.27]   sd +0.24 [+0.11, +0.36]
+
+C. p1_ppg_gen_robust: one condition minus another, same model
+  past_g6 - past_g1                        n= 4858  mae +1.50 [+1.35, +1.64]   crps +0.97 [+0.86, +1.08]   cov -0.033 [-0.040, -0.026]   width +2.40 [+2.22, +2.60]   sd +0.63 [+0.58, +0.68]
+  past_g30 - past_g6                       n= 5986  mae +2.69 [+2.46, +2.92]   crps +1.87 [+1.70, +2.05]   cov -0.050 [-0.059, -0.042]   width +5.70 [+5.35, +6.09]   sd +1.51 [+1.42, +1.62]
+  past_g60 - past_g30                      n= 6750  mae +0.98 [+0.83, +1.12]   crps +0.69 [+0.59, +0.81]   cov -0.013 [-0.020, -0.006]   width +2.53 [+2.32, +2.75]   sd +0.68 [+0.62, +0.75]
+  past_g240 - past_g60                     n= 5366  mae +1.71 [+1.36, +2.10]   crps +1.22 [+0.95, +1.49]   cov -0.021 [-0.033, -0.010]   width +5.00 [+4.61, +5.43]   sd +1.35 [+1.24, +1.46]
+  past_g240 - past_g1                      n= 3996  mae +6.39 [+5.82, +6.99]   crps +4.40 [+3.97, +4.85]   cov -0.106 [-0.126, -0.085]   width +15.10 [+14.45, +15.79]   sd +4.03 [+3.84, +4.22]
+  past_g30_noise8 - past_g30               n= 6946  mae +0.89 [+0.77, +1.01]   crps +0.66 [+0.59, +0.74]   cov -0.033 [-0.040, -0.026]   width +0.64 [+0.57, +0.70]   sd +0.18 [+0.16, +0.20]
+  past_g30_numbers - past_g30              n= 6946  mae +2.22 [+1.92, +2.53]   crps +1.56 [+1.35, +1.78]   cov -0.029 [-0.041, -0.019]   width +5.79 [+5.36, +6.24]   sd +1.55 [+1.45, +1.67]
+  past_g30_blind - past_g30                n= 6946  mae +4.81 [+4.12, +5.56]   crps +3.43 [+2.93, +3.96]   cov -0.055 [-0.076, -0.035]   width +12.75 [+12.15, +13.40]   sd +3.47 [+3.31, +3.65]
+  other - fixed                            n= 7200  mae +4.34 [+3.75, +4.99]   crps +3.62 [+3.09, +4.20]   cov -0.119 [-0.137, -0.102]   width +0.59 [-0.10, +1.24]   sd +0.16 [-0.02, +0.33]
+  far - fixed                              n= 7200  mae +1.72 [+1.14, +2.35]   crps +1.32 [+0.85, +1.79]   cov -0.007 [-0.026, +0.010]   width +4.76 [+4.06, +5.48]   sd +1.31 [+1.12, +1.51]
+   rank correlation between a segment's draw SD and its absolute error: past_g1 0.22  past_g30 0.23  past_g240 0.13  fixed 0.17  other 0.06  far 0.10
+
+C. p1_ppg_gen_robust_s45k: one condition minus another, same model
+  past_g6 - past_g1                        n= 4858  mae +1.50 [+1.35, +1.63]   crps +1.00 [+0.90, +1.12]   cov -0.036 [-0.045, -0.029]   width +3.06 [+2.82, +3.31]   sd +0.81 [+0.75, +0.87]
+  past_g30 - past_g6                       n= 5986  mae +2.62 [+2.37, +2.87]   crps +1.83 [+1.65, +2.01]   cov -0.045 [-0.055, -0.035]   width +6.67 [+6.29, +7.09]   sd +1.77 [+1.67, +1.88]
+  past_g60 - past_g30                      n= 6750  mae +0.86 [+0.71, +1.01]   crps +0.64 [+0.53, +0.75]   cov -0.013 [-0.021, -0.006]   width +2.56 [+2.37, +2.78]   sd +0.70 [+0.64, +0.76]
+  past_g240 - past_g60                     n= 5366  mae +1.79 [+1.48, +2.14]   crps +1.27 [+1.03, +1.52]   cov -0.030 [-0.044, -0.018]   width +4.22 [+3.90, +4.57]   sd +1.16 [+1.07, +1.26]
+  past_g240 - past_g1                      n= 3996  mae +6.25 [+5.73, +6.81]   crps +4.36 [+3.97, +4.79]   cov -0.110 [-0.131, -0.091]   width +15.89 [+15.24, +16.62]   sd +4.27 [+4.08, +4.46]
+  past_g30_noise8 - past_g30               (a file is missing)
+  past_g30_numbers - past_g30              (a file is missing)
+  past_g30_blind - past_g30                (a file is missing)
+  other - fixed                            n= 7200  mae +2.12 [+1.49, +2.79]   crps +1.67 [+1.21, +2.18]   cov -0.024 [-0.044, -0.004]   width +4.83 [+4.28, +5.35]   sd +1.31 [+1.16, +1.46]
+  far - fixed                              (a file is missing)
+   rank correlation between a segment's draw SD and its absolute error: past_g1 0.21  past_g30 0.26  past_g240 0.17  fixed 0.18  other 0.05

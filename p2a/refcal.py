@@ -69,6 +69,10 @@ class RefDataset(PulseDataset):
     p_wrong    each reference is, with this probability, replaced by a segment of another patient
                (its PPG and its reading), so that the model can learn not to trust every reference
     cal_noise  SD in mmHg of Gaussian error added to each reading the model is given
+
+    A split may carry two optional files (written by scripts/merge_splits.py for a test set that comes
+    with its own calibration set): targets.npy, True for the rows that are evaluated, and pool.npy, True
+    for the rows a reference may be taken from. Without them every row is both.
     """
 
     def __init__(self, root, split, pair="random", seed=0, subset=None, k_ref=1, p_wrong=0.0, cal_noise=0.0,
@@ -85,6 +89,40 @@ class RefDataset(PulseDataset):
             raise FileNotFoundError(f"{f} is missing: pair='past' needs the recording order "
                                     f"(scripts/add_segment_order.py)")
         self.fresh = pair == "random" or (pair == "past" and gap is None)     # new random references on every call
+        d = FsPath(root) / split
+        self.pool = np.load(d / "pool.npy").astype(bool) if (d / "pool.npy").exists() else None
+        if (d / "targets.npy").exists():
+            cand = np.flatnonzero(np.load(d / "targets.npy").astype(bool))
+            self.index = cand if subset is None or subset >= len(cand) else \
+                np.sort(np.random.default_rng(seed).choice(cand, subset, replace=False))
+        assert self.pool is None or self.pool.shape == self.subj.shape
+
+    def _members(self, anchor, i, also_not=-1):
+        """Rows of the patient of `anchor` that may serve as a reference for target i."""
+        g = self.group_of[anchor]
+        m = self.order[self.start[g]:self.start[g + 1]]
+        keep = (m != i) & (m != also_not)
+        if self.pool is not None:
+            keep &= self.pool[m]
+        return m[keep]
+
+    def _partner(self, i):
+        """The first reference. Without a pool file this is exactly the Stage 1 partner."""
+        if self.pool is None:
+            return super()._partner(i)
+        if self.pair == "other":
+            rng = np.random.default_rng([self.seed, i])
+            while True:
+                j = int(rng.integers(len(self.subj)))
+                if self.subj[j] != self.subj[i] and self.pool[j]:
+                    return j
+        m = self._members(i, i)
+        if len(m) == 0:
+            return -1
+        if self.pair == "far":
+            return int(m[int(np.abs(self.bp[m, 2] - self.bp[i, 2]).argmax())])
+        rng = np.random.default_rng() if self.pair == "random" else np.random.default_rng([self.seed, i])
+        return int(m[int(rng.integers(len(m)))])
 
     def _rng(self, i, salt):
         return np.random.default_rng() if self.fresh else np.random.default_rng([self.seed, i, salt])
@@ -92,8 +130,7 @@ class RefDataset(PulseDataset):
     def _past(self, i):
         """References recorded before target i, nearest to the wanted ages (in segments)."""
         out = [-1] * self.k_ref
-        g = self.group_of[i]
-        members = self.order[self.start[g]:self.start[g + 1]]
+        members = self._members(i, i)
         earlier = members[self.seg[members] < self.seg[i]]
         if len(earlier) == 0:
             return out
@@ -127,9 +164,7 @@ class RefDataset(PulseDataset):
                 out[0] = j0
                 if self.k_ref > 1:
                     anchor = j0 if self.pair == "other" else i       # the patient whose other segments are used
-                    g = self.group_of[anchor]
-                    members = self.order[self.start[g]:self.start[g + 1]]
-                    members = members[(members != i) & (members != j0)]
+                    members = self._members(anchor, i, also_not=j0)
                     if self.pair == "far":
                         far = np.argsort(-np.abs(self.bp[members, 2] - self.bp[i, 2]), kind="stable")
                         extra = members[far][:self.k_ref - 1]
@@ -409,6 +444,21 @@ def ref_loss(model, path, batch, p_drop_cal=0.3, p_drop_refppg=0.2):
 # Generation and scoring
 # ----------------------------------------------------------------------------------------------
 
+def shown_reading(res):
+    """(N,3) SBP, DBP, MAP of the newest reading as the model was shown it; `res` is the output of
+    predict_ref or a file written by scripts/evaluate_ref.py. Without cuff error this is the true reading
+    (`cal`). A cuff error on SBP and DBP (cal_given differs from cal) moves the MAP by
+    (error_SBP + 2 * error_DBP) / 3, the usual cuff formula, since the model is never shown a MAP."""
+    keys = res.files if hasattr(res, "files") else res
+    cal = np.asarray(res["cal"], dtype=np.float64)
+    if "cal_given" not in keys:
+        return cal
+    err = np.asarray(res["cal_given"][:, 0], dtype=np.float64) - cal[:, :2]
+    if np.abs(err).max() < 1e-3:
+        return cal
+    return cal + np.stack([err[:, 0], err[:, 1], (err[:, 0] + 2 * err[:, 1]) / 3], axis=1)
+
+
 @torch.no_grad()
 def ref_sample(model, path, ppg, ref_ppg, ref_cal, ref_on, ref_ppg_on, ref_age=None, steps=50, generator=None):
     """One draw of the ABP waveform (same deterministic sampler as Stage 1, no guidance weights)."""
@@ -426,17 +476,18 @@ def ref_sample(model, path, ppg, ref_ppg, ref_cal, ref_on, ref_ppg_on, ref_age=N
 
 @torch.no_grad()
 def predict_ref(model, args, loader, device, k=19, steps=50, n_ref=None, use_ref_ppg=True, with_cal=True,
-                kind="clean", severity=0.0, n_jobs=1, seed=0, max_n=None):
+                kind="clean", severity=0.0, n_jobs=1, seed=0, max_n=None, keep_waves=0):
     """Run the model over a loader and read SBP/DBP/MAP off every output waveform with the checker.
     n_ref: give only the first n references (None = all the loader provides); use_ref_ppg=False gives
     the readings without their PPG; with_cal=False gives no reference at all.
     Returns the arrays of p2a.evalcore.predict plus ref_idx (N,K), cal_given (N,K,2) in mmHg, ref_age (N,K)
-    in minutes, n_ref (N,) references given and ref_avail (N,) = the loader had a reference for the segment."""
+    in minutes, n_ref (N,) references given and ref_avail (N,) = the loader had a reference for the segment.
+    keep_waves=n also returns `waves` (n, 1 + K, L) in mmHg for the first n segments: the truth, then the draws."""
     args = args if isinstance(args, dict) else vars(args)
     path = Path(args.get("path", "cosine"))
     gen = torch.Generator(device=device).manual_seed(seed)
     out = dict(samples=[], truth=[], cal=[], has_cal=[], wave_mae=[], flat=[], idx=[], ref_idx=[], cal_given=[],
-               n_ref=[], ref_age=[], ref_avail=[])
+               n_ref=[], ref_age=[], ref_avail=[], waves=[])
     amp = torch.autocast(device_type="cuda", dtype=torch.bfloat16, enabled=device.type == "cuda")
     done = 0
     for batch in loader:
@@ -469,7 +520,13 @@ def predict_ref(model, args, loader, device, k=19, steps=50, n_ref=None, use_ref
         out["ref_idx"].append(batch["ref_idx"].numpy())
         out["ref_age"].append(batch["ref_age"].numpy())
         out["cal_given"].append(z_to_abp(batch["ref_cal"].numpy()))
+        if keep_waves and done < keep_waves:
+            out["waves"].append(np.concatenate([truth_wave[:, None], waves], axis=1).astype(np.float32))
         done += len(ppg)
         if max_n and done >= max_n:
             break
-    return {key: np.concatenate(v) for key, v in out.items()}
+    waves = out.pop("waves")
+    res = {key: np.concatenate(v) for key, v in out.items()}
+    if waves:
+        res["waves"] = np.concatenate(waves)[:keep_waves]
+    return res

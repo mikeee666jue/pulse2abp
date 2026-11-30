@@ -1,0 +1,88 @@
+{
+ "config": {
+  "data": "/data/user_data/USER/p2a/vital",
+  "split": "test",
+  "ckpt": "runs/p1_num/best.pt",
+  "cal": "past",
+  "gap": 30,
+  "refs": null,
+  "no_ref_ppg": false,
+  "blind": false,
+  "visible": "ppg",
+  "n": 7200,
+  "stride": 3,
+  "k": 19,
+  "steps": 50,
+  "draws": 3,
+  "keep": 48,
+  "bs": 256,
+  "workers": 8,
+  "seed": 0,
+  "out": "results/shape/p1_num_g30.json"
+ },
+ "family": "ref",
+ "mode": "reg",
+ "n": 2325,
+ "k": 1,
+ "draws_scored": 1,
+ "views": {
+  "single": {
+   "tmpl_rmse": 0.06609640270471573,
+   "tmpl_corr": 0.9822718501091003,
+   "upslope_ratio": 1.001713752746582,
+   "hf_ratio": 0.7198960781097412,
+   "pp_ratio": 0.9319195747375488,
+   "rise_diff": 12.999996185302734,
+   "hr_diff": 0.0,
+   "tmpl_rmse_mean": 0.07467413693666458,
+   "no_beats": 0.0,
+   "notch_rate": 0.29942238330841064,
+   "notch_rate_true": 0.5940779447555542,
+   "notch_kept": 0.4558610709117221,
+   "notch_invented": 0.08271474019088017,
+   "ppv_corr": 0.3804509368092767,
+   "ppv_mae": 6.607382297515869,
+   "ppv_median": 2.6998960971832275,
+   "ppv_median_true": 7.653678894042969,
+   "hr_mae": 0.3382249176502228,
+   "frechet": 0.1941256204138564
+  }
+ },
+ "truth": {
+  "n_beats": 10.0,
+  "hr": 71.42857360839844,
+  "pp": 53.02632141113281,
+  "ppv": 7.653678894042969,
+  "upslope": 766.9253540039062,
+  "upslope_n": 14.801254272460938,
+  "rise": 0.14000000059604645,
+  "notch_rate": 0.800000011920929,
+  "notch_h": 0.28179171681404114,
+  "notch_t": 0.4461857080459595,
+  "hf": 0.02538520097732544,
+  "notch_rate_mean": 0.5940779447555542,
+  "no_beats": 0.0,
+  "frechet_floor": 0.008765499067794336
+ },
+ "ppg": {
+  "amp_variation_vs_true_ppv_corr": 0.3539028241697906,
+  "hr_mae": 0.608850359916687
+ },
+ "numbers": {
+  "sbp": {
+   "mae": 9.947396278381348,
+   "me": -4.188610553741455,
+   "sd": 12.432116508483887
+  },
+  "dbp": {
+   "mae": 5.106558322906494,
+   "me": -0.029843421652913094,
+   "sd": 6.877083778381348
+  },
+  "map": {
+   "mae": 6.551297187805176,
+   "me": -0.9994455575942993,
+   "sd": 8.59890365600586
+  }
+ }
+}

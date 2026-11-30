@@ -171,13 +171,14 @@ def wave_scores(draws, x0, mask, signal):
 
 @torch.no_grad()
 def predict_abp(model, args, loader, device, visible=("ppg",), k=19, steps=50, with_cal=False, n_jobs=1,
-                seed=0, max_n=None):
+                seed=0, max_n=None, keep_waves=0):
     """Generate whole ABP waveforms from the visible signals and read SBP/DBP/MAP off each with the checker.
     Returns the same arrays as p2a.evalcore.predict, so p2a.metrics.summarize and scripts/reanalyze.py
-    apply to the general model exactly as they do to M1 and M3."""
+    apply to the general model exactly as they do to M1 and M3. keep_waves=n also returns `waves`
+    (n, 1 + K, L) in mmHg for the first n segments: the true waveform, then the draws."""
     assert "abp" not in visible
     gen = torch.Generator(device=device).manual_seed(seed)
-    out = dict(samples=[], truth=[], cal=[], has_cal=[], wave_mae=[], flat=[], idx=[])
+    out = dict(samples=[], truth=[], cal=[], has_cal=[], wave_mae=[], flat=[], idx=[], waves=[])
     amp = torch.autocast(device_type="cuda", dtype=torch.bfloat16, enabled=device.type == "cuda")
     done = 0
     for batch in loader:
@@ -196,7 +197,13 @@ def predict_abp(model, args, loader, device, visible=("ppg",), k=19, steps=50, w
         out["cal"].append(batch["bp_cal"].numpy())
         out["has_cal"].append(has_cal.cpu().numpy())
         out["idx"].append(np.asarray(batch["idx"]))
+        if keep_waves and done < keep_waves:
+            out["waves"].append(np.concatenate([truth_wave[:, None], waves], axis=1).astype(np.float32))
         done += len(x0)
         if max_n and done >= max_n:
             break
-    return {key: np.concatenate(v) for key, v in out.items()}
+    waves = out.pop("waves")
+    res = {key: np.concatenate(v) for key, v in out.items()}
+    if waves:
+        res["waves"] = np.concatenate(waves)[:keep_waves]
+    return res

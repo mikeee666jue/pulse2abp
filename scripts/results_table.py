@@ -179,7 +179,10 @@ def reference_model():
         assert d["n"] == 7200 and d["train_args"]["mode"] == "reg" and d["train_args"]["seed"] == 0, (run, name)
         return d
 
+    diff = load(f"{F}/diff_b1/fixed")
+    assert diff["n"] == 7200
     rows = [["hold, no model", "the reading, shown unchanged"] + row(ref("r1_num", "fixed"), "hold"),
+            ["difference baseline, B1, no training", "1 reading with its PPG"] + row(diff),
             ["M3, diffusion (Table 3)", "1 reading"] + row(load("n7200_k19_s50/m3_s15k")),
             ["g1_twin, regression (Table 7)", "1 reading"] + row(load("general/g1_twin/abp_from_ppg_cal"))]
     for run, name, given in (("r1_num", "fixed", "1 reading"),
@@ -212,7 +215,10 @@ def reference_model():
               ("`p1_num_noage`: reading, age not given", "p1_num_noage", ""),
               ("`p1_num`: reading", "p1_num", ""), ("`p1_ppg`: reading with its PPG", "p1_ppg", ""),
               ("`p3_num`: newest reading alone", "p3_num", ""), ("`p3_num`: three readings", "p3_num", "_r3"),
-              ("`p3_ppg`: newest pair alone", "p3_ppg", ""), ("`p3_ppg`: three pairs", "p3_ppg", "_r3"))
+              ("`p3_ppg`: newest pair alone", "p3_ppg", ""), ("`p3_ppg`: three pairs", "p3_ppg", "_r3"),
+              ("`p1_num`, second seed", "p1_num_seed1", ""), ("`p1_ppg`, second seed", "p1_ppg_seed1", ""),
+              ("`p1_ppg_robust`: trained with wrong and noisy readings", "p1_ppg_robust", ""),
+              ("difference baseline: reading + B1(PPG now) - B1(PPG at the reading)", "diff_b1", ""))
     for number, q in ((14, "map"), (15, "sbp")):
         past = lambda run, g, tag="": load(f"{F}/{run}/past_g{g}{tag}")
         base = [past("p1_ppg", g) for g in gaps]
@@ -225,11 +231,187 @@ def reference_model():
             cells_ = []
             for d0, g in zip(base, gaps):
                 d = past(run, g, tag)
-                assert d["n"] == d0["n"] and abs(d["hold"][q]["mae"] - d0["hold"][q]["mae"]) < 1e-6, (run, g)
+                assert d["n"] == d0["n"], (run, g)
+                if "hold" in d:            # the difference baseline writes no hold of its own
+                    assert abs(d["hold"][q]["mae"] - d0["hold"][q]["mae"]) < 1e-6, (run, g)
                 cells_.append(num(d["metrics"][q]["mae"]))
             rows.append([label] + cells_)
         table(f"Table {number}. How fast a reading goes stale: {q.upper()} MAE by the age of the newest reading, "
               "readings from the past only (mmHg)", ["Age of the newest reading, at least"] + ages, rows)
+
+
+GEN_AGES = (1, 6, 30, 60, 240)
+GEN_AGE_LABELS = ["10 s", "1 min", "5 min", "10 min", "40 min"]
+GENERATORS = (("p1_ppg_gen_s45k", "`p1_ppg_gen_s45k`"), ("p1_ppg_gen_robust_s45k", "`p1_ppg_gen_robust_s45k`"),
+              ("p1_ppg_gen", "`p1_ppg_gen`, 15,000 steps"), ("p1_ppg_gen_robust", "`p1_ppg_gen_robust`, 15,000 steps"))
+
+
+def generators():
+    """Stage 3 generators (results/refcal/p1_ppg_gen*): 19 draws, 50 sampling steps."""
+    F = "refcal"
+    past = lambda run, g, tag="": load(f"{F}/{run}/past_g{g}{tag}")
+    base = [past("p1_ppg", g) for g in GEN_AGES]
+    rows = [["segments scored", ""] + [f"{d['n']:,}" for d in base],
+            ["hold, no model", "MAE"] + [num(d["hold"]["map"]["mae"]) for d in base],
+            ["`p1_ppg`, regression (Table 14)", "MAE"] + [num(d["metrics"]["map"]["mae"]) for d in base]]
+    scores = (("MAE of the mean of the draws", "mae", 2), ("CRPS", "crps", 2), ("90% coverage", "cov90", 3),
+              ("90% interval width", "width90", 1))
+    for run, label in GENERATORS:
+        ms = []
+        for d0, g in zip(base, GEN_AGES):
+            d = past(run, g)
+            assert d["n"] == d0["n"] and d["train_args"]["mode"] == "gen" and d["config"]["k"] == 19, (run, g)
+            assert abs(d["hold"]["map"]["mae"] - d0["hold"]["map"]["mae"]) < 1e-6, (run, g)
+            ms.append(d["metrics"]["map"])
+        for i, (score, key, digits) in enumerate(scores):
+            rows.append([label if i == 0 else "", score] + [num(m[key], digits) for m in ms])
+    table("Table 16. Generating the pressure from a past reading with its PPG: MAP by the age of the newest reading, "
+          "19 draws, 50 sampling steps (mmHg)", ["Model", "Score"] + GEN_AGE_LABELS, rows, text_columns=2)
+
+    conditions = (("same-patient reading of Table 12 (`--cal fixed`)", "fixed"),
+                  ("most different reading of the same patient (`--cal far`)", "far"),
+                  ("another patient's reading (`--cal other`)", "other"),
+                  ("reading at least 5 minutes old, as trained", "past_g30"),
+                  ("the same reading with an error of 8 mmHg", "past_g30_noise8"),
+                  ("the same reading without its PPG", "past_g30_numbers"),
+                  ("no reading", "past_g30_blind"))
+    rows = []
+    for label, name in conditions:
+        r = [label]
+        for run, _ in GENERATORS:
+            if (R / F / run / f"{name}.json").exists():
+                m = load(f"{F}/{run}/{name}")["metrics"]["map"]
+                r += [num(m["mae"]), num(m["cov90"], 3), num(m["width90"], 1)]
+            else:
+                r += ["–"] * 3
+        rows.append(r)
+    short = {"p1_ppg_gen_s45k": "45k", "p1_ppg_gen_robust_s45k": "robust 45k", "p1_ppg_gen": "15k",
+             "p1_ppg_gen_robust": "robust 15k"}
+    table("Table 17. The generators when the reading is wrong, noisy or missing: MAP error of the mean of the draws, "
+          "90% coverage and interval width (mmHg; – = not evaluated)",
+          ["Reading"] + [f"{short[run]} {s}" for run, _ in GENERATORS for s in ("MAE", "coverage", "width")], rows)
+
+
+def cuff_error():
+    """The same readings with Gaussian error of 8 mmHg SD on SBP and DBP (`--cal-noise 8`), by age."""
+    F = "refcal"
+    gaps = (1, 3, 6, 15, 30, 60, 120, 240)
+    ages = ["10 s", "30 s", "1 min", "2.5 min", "5 min", "10 min", "20 min", "40 min"]
+    past = lambda run, g, tag="": load(f"{F}/{run}/past_g{g}{tag}")
+    for number, q in ((18, "map"), (19, "sbp")):
+        base = [past("p1_ppg", g, "_noise8") for g in gaps]
+        for d, g in zip(base, gaps):
+            assert d["config"]["cal_noise"] == 8.0 and d["n"] == past("p1_ppg", g)["n"], g
+        rows = [["segments scored"] + [f"{d['n']:,}" for d in base],
+                ["hold: the reading with its error, shown unchanged"] + [num(d["hold"][q]["mae"]) for d in base],
+                ["hold without the error (Table 14)"] + [num(past("p1_ppg", g)["hold"][q]["mae"]) for g in gaps],
+                ["no reading (`p1_ppg` given none)"] + [num(past("p1_ppg", g, "_blind")["metrics"][q]["mae"]) for g in gaps]]
+        for label, run in (("difference baseline (B1)", "diff_b1"), ("`p1_num`: reading", "p1_num"),
+                           ("`p1_ppg`: reading with its PPG", "p1_ppg"),
+                           ("`p1_ppg_robust`: reading with its PPG, trained with wrong and noisy readings", "p1_ppg_robust")):
+            cells_ = []
+            for d0, g in zip(base, gaps):
+                d = past(run, g, "_noise8")
+                assert d["n"] == d0["n"], (run, g)
+                if "hold" in d:
+                    assert abs(d["hold"][q]["mae"] - d0["hold"][q]["mae"]) < 1e-6, (run, g)
+                cells_.append(num(d["metrics"][q]["mae"]))
+            rows.append([label] + cells_)
+        table(f"Table {number}. A reading with an error of 8 mmHg SD: {q.upper()} MAE by the age of the newest reading (mmHg)",
+              ["Age of the newest reading, at least"] + ages, rows)
+
+
+SHAPE_COLS = (("beat shape error", "tmpl_rmse", 3), ("upstroke ratio", "upslope_ratio", 3), ("fine detail ratio", "hf_ratio", 3),
+              ("pulse pressure ratio", "pp_ratio", 3), ("beats with a notch", "notch_rate", 3),
+              ("true notches kept", "notch_kept", 3), ("PPV correlation", "ppv_corr", 3), ("Frechet distance", "frechet", 3))
+
+
+def shape():
+    """Waveform shape (results/shape/, scripts/evaluate_shape.py): every third of the 7,200 test segments."""
+    models = (("b1_s15k", "B1, regression"), ("m1_s15k", "M1, diffusion"), ("m3_s15k", "M3, diffusion + reading"),
+              ("g1_twin", "g1_twin, regression"), ("g1", "g1, general generator"),
+              ("r1_num", "`r1_num`, regression"), ("r1_ppg", "`r1_ppg`, regression"),
+              ("p1_num_g30", "`p1_num`, 5-minute reading"), ("p1_ppg_g30", "`p1_ppg`, 5-minute reading"),
+              ("p1_ppg_gen_s45k_g30", "`p1_ppg_gen_s45k`, 5-minute reading"),
+              ("p1_ppg_gen_robust_s45k_g30", "`p1_ppg_gen_robust_s45k`, 5-minute reading"),
+              ("p1_ppg_gen_g30", "`p1_ppg_gen` (15k), 5-minute reading"),
+              ("p1_ppg_gen_robust_g30", "`p1_ppg_gen_robust` (15k), 5-minute reading"))
+    rows, truths = [], {}
+    for name, label in models:
+        d = load(f"shape/{name}")
+        truths[d["n"]] = d["truth"]
+        for view, vlabel in (("single", "one draw" if d["mode"] == "gen" else "its output"), ("mean", "mean of 19 draws")):
+            if view in d["views"]:
+                v = d["views"][view]
+                rows.append([label, vlabel, f"{d['n']:,}"] + [num(v[key], digits) for _, key, digits in SHAPE_COLS])
+    for n, t in sorted(truths.items(), reverse=True):
+        rows.append(["true waveform", "", f"{n:,}", "", "", "", "", num(t["notch_rate_mean"], 3), "", "", num(t["frechet_floor"], 3)])
+    table("Table 20. Waveform shape: what SBP, DBP and MAP leave out. Ratios are predicted over true; "
+          "\"one draw\" is the average over three single draws",
+          ["Model", "Output", "Segments"] + [c for c, _, _ in SHAPE_COLS], rows, text_columns=2)
+
+
+def aami():
+    """PulseDB's AAMI test subset with its calibration subset (results/refcal_aami/): 666 segments, 116 patients."""
+    F = "refcal_aami"
+    sign = lambda v: f"{v:+.2f}"
+
+    def cols(m):
+        return ([num(m["sbp"]["mae"]), f"{sign(m['sbp']['me'])} ± {m['sbp']['sd']:.2f}",
+                 num(m["dbp"]["mae"]), f"{sign(m['dbp']['me'])} ± {m['dbp']['sd']:.2f}", num(m["map"]["mae"])])
+
+    def get(run, name):
+        d = load(f"{F}/{run}/{name}")
+        assert d["n"] == 666, (run, name)
+        return d
+
+    diff = get("diff_b1", "fixed")
+    rows = [["B1, PPG alone (Stage 1 regression)", "nothing"] + cols(diff["ppg_only"]),
+            ["`r1_ppg` given no reading", "nothing"] + cols(get("r1_ppg", "none")["metrics"]),
+            ["hold, no model", "the reading, shown unchanged"] + cols(get("r1_ppg", "fixed")["hold"]),
+            ["difference baseline (B1)", "1 reading with its PPG"] + cols(diff["metrics"])]
+    for run, given in (("r1_num", "1 reading"), ("r1_ppg", "1 reading with its PPG"),
+                       ("r1_ppg_noattn", "1 reading with its PPG"), ("r1_ppg_robust", "1 reading with its PPG"),
+                       ("r3_num", "3 readings"), ("r3_ppg", "3 readings with their PPGs")):
+        rows.append([f"`{run}`", given] + cols(get(run, "fixed")["metrics"]))
+    rows.append(["hold, no model", "the reading with 8 mmHg error"] + cols(get("r1_ppg", "noise8")["hold"]))
+    rows.append(["difference baseline (B1)", "the same, with its PPG"] + cols(get("diff_b1", "noise8")["metrics"]))
+    for run in ("r1_num", "r1_ppg", "r1_ppg_robust"):
+        rows.append([f"`{run}`", "the same" + ("" if run == "r1_num" else ", with its PPG")] + cols(get(run, "noise8")["metrics"]))
+    table("Table 21. PulseDB's AAMI test: 666 segments of 116 patients, the reading from a random segment of the "
+          "patient's calibration set (mmHg; ME = mean error, SD of the error)",
+          ["Model", "Given", "SBP MAE", "SBP ME ± SD", "DBP MAE", "DBP ME ± SD", "MAP MAE"], rows, text_columns=2)
+
+    gaps = (1, 3, 6, 15, 30, 60, 120, 240)
+    ages = ["10 s", "30 s", "1 min", "2.5 min", "5 min", "10 min", "20 min", "40 min"]
+    past = lambda run, g, tag="": load(f"{F}/{run}/past_g{g}{tag}")
+    base = [past("p1_ppg", g) for g in gaps]
+    for d, g in zip(base, gaps):
+        assert d["config"]["split"] == "aami" and d["config"]["gap"] == g, g
+    rows = [["segments scored"] + [f"{d['n']:,}" for d in base],
+            ["hold: the reading shown unchanged, no model"] + [num(d["hold"]["map"]["mae"]) for d in base],
+            ["no reading (`p1_ppg` given none)"] + [num(past("p1_ppg", g, "_blind")["metrics"]["map"]["mae"]) for g in gaps]]
+    for label, run in (("difference baseline (B1)", "diff_b1"), ("`p1_num`: reading", "p1_num"),
+                       ("`p1_ppg`: reading with its PPG", "p1_ppg"), ("`p1_ppg_robust`", "p1_ppg_robust")):
+        cells_ = []
+        for d0, g in zip(base, gaps):
+            d = past(run, g)
+            assert d["n"] == d0["n"], (run, g)
+            cells_.append(num(d["metrics"]["map"]["mae"]))
+        rows.append([label] + cells_)
+    for run in ("p1_ppg_gen", "p1_ppg_gen_robust"):
+        for score, key, digits in (("MAE of the mean of the draws", "mae", 2), ("90% coverage", "cov90", 3)):
+            cells_ = []
+            for d0, g in zip(base, gaps):
+                if (R / F / run / f"past_g{g}.json").exists():
+                    d = past(run, g)
+                    assert d["n"] == d0["n"], (run, g)
+                    cells_.append(num(d["metrics"]["map"][key], digits))
+                else:
+                    cells_.append("–")
+            rows.append([f"`{run}` (15k): {score}"] + cells_)
+    table("Table 22. PulseDB's AAMI test, the newest reading from the calibration set and at least G segments before "
+          "the target: MAP by its age (mmHg; – = not evaluated)", ["Age of the newest reading, at least"] + ages, rows)
 
 
 if __name__ == "__main__":
@@ -238,3 +420,7 @@ if __name__ == "__main__":
     input_tests()
     general_model()
     reference_model()
+    generators()
+    cuff_error()
+    shape()
+    aami()
