@@ -414,6 +414,123 @@ def aami():
           "the target: MAP by its age (mmHg; – = not evaluated)", ["Age of the newest reading, at least"] + ages, rows)
 
 
+def outside_models():
+    """Models of other groups (p2a/outside.py): PPG2ABP trained on our split, UniCardio as released."""
+    S1, F, A = "n7200_k19_s50", "refcal", "refcal_aami"
+    sign = lambda v: f"{v:+.2f}"
+
+    rows = []
+    for name, label, trained, draws in (("b1_s15k", "B1, regression (Table 3)", "our training split", False),
+                                        ("m1_s15k", "M1, diffusion (Table 3)", "our training split", True),
+                                        ("ppg2abp_s15k", "PPG2ABP, published architecture", "our training split, our recipe", False),
+                                        ("unicardio_ddim6", "UniCardio, released weights, 6-step sampler",
+                                         "its authors' data only", True)):
+        d = load(f"{S1}/{name}")
+        assert d["n"] == 7200 and d["config"]["k"] == 19, name
+        rows.append([label, trained] + cells(d["metrics"], draws) + [num(d["metrics"]["hypo"]["auroc"], 3), num(d["wave_mae"])])
+    table("Table 23. Models of other groups, PPG alone: the 7,200 test segments of Table 3 (mmHg)",
+          ["Model", "Trained on", "SBP MAE", "DBP MAE", "MAP MAE", "MAP CRPS", "MAP 90% coverage", "Hypotension AUROC",
+           "Waveform MAE"], rows, text_columns=2)
+
+    rows, truth = [], None
+    for name, label in (("b1_s15k", "B1, regression"), ("m1_s15k", "M1, diffusion"), ("ppg2abp_s15k", "PPG2ABP"),
+                        ("unicardio_ddim6", "UniCardio, 6-step sampler"), ("unicardio", "UniCardio, 50-step sampler")):
+        d = load(f"shape/{name}")
+        assert d["n"] == 2400, name
+        truth = d["truth"]
+        for view, vlabel in (("single", "one draw" if d["mode"] == "gen" else "its output"), ("mean", "mean of 19 draws")):
+            if view in d["views"]:
+                v = d["views"][view]
+                rows.append([label, vlabel] + [num(v[key], digits) for _, key, digits in SHAPE_COLS])
+    rows.append(["true waveform", "", "", "", "", "", num(truth["notch_rate_mean"], 3), "", "", num(truth["frechet_floor"], 3)])
+    table("Table 24. Waveform shape of the models of other groups, the 2,400 segments of Table 20 "
+          "(ratios are predicted over true; \"one draw\" is the average over three single draws)",
+          ["Model", "Output"] + [c for c, _, _ in SHAPE_COLS], rows, text_columns=2)
+
+    def mae3(m):
+        return [num(m[q]["mae"]) for q in QUANTITIES]
+
+    fixed = {f: load(f"{F}/{f}/fixed") for f in ("diff_b1", "diff_ppg2abp")}
+    g30 = {f: load(f"{F}/{f}/past_g30") for f in ("diff_b1", "diff_ppg2abp", "diff_unicardio", "p1_num", "p1_ppg")}
+    assert all(d["n"] == 7200 for d in fixed.values()) and all(d["n"] == 6946 for d in g30.values())
+    same, old = "same-patient reading of Table 12", "reading at least 5 minutes old"
+    rows = [[same, "B1 alone (first-round checkpoint)", "7,200"] + mae3(fixed["diff_b1"]["ppg_only"]),
+            [same, "PPG2ABP alone", "7,200"] + mae3(fixed["diff_ppg2abp"]["ppg_only"]),
+            [same, "difference baseline with B1", "7,200"] + mae3(fixed["diff_b1"]["metrics"]),
+            [same, "difference baseline with PPG2ABP", "7,200"] + mae3(fixed["diff_ppg2abp"]["metrics"]),
+            [same, "`r1_ppg`: reading with its PPG", "7,200"] + mae3(load(f"{F}/r1_ppg/fixed")["metrics"]),
+            [old, "hold: the reading shown unchanged", "6,946"] + mae3(g30["p1_ppg"]["hold"]),
+            [old, "B1 alone", "6,946"] + mae3(g30["diff_b1"]["ppg_only"]),
+            [old, "PPG2ABP alone", "6,946"] + mae3(g30["diff_ppg2abp"]["ppg_only"]),
+            [old, "UniCardio alone", "6,946"] + mae3(g30["diff_unicardio"]["ppg_only"]),
+            [old, "difference baseline with B1", "6,946"] + mae3(g30["diff_b1"]["metrics"]),
+            [old, "difference baseline with PPG2ABP", "6,946"] + mae3(g30["diff_ppg2abp"]["metrics"]),
+            [old, "difference baseline with UniCardio", "6,946"] + mae3(g30["diff_unicardio"]["metrics"]),
+            [old, "`p1_num`: reading", "6,946"] + mae3(g30["p1_num"]["metrics"]),
+            [old, "`p1_ppg`: reading with its PPG", "6,946"] + mae3(g30["p1_ppg"]["metrics"])]
+    table("Table 25. The difference baseline, reading + F(PPG now) - F(PPG at the reading), with each PPG-only model F: "
+          "the test segments (mmHg)", ["Reading", "Model", "Segments", "SBP MAE", "DBP MAE", "MAP MAE"], rows, text_columns=3)
+
+    gaps = (1, 3, 6, 15, 30, 60, 120, 240)
+    ages = ["10 s", "30 s", "1 min", "2.5 min", "5 min", "10 min", "20 min", "40 min"]
+    base = [load(f"{F}/p1_ppg/past_g{g}") for g in gaps]
+    rows = [["segments scored"] + [f"{d['n']:,}" for d in base],
+            ["hold: the reading shown unchanged, no model"] + [num(d["hold"]["map"]["mae"]) for d in base]]
+    for label, run in (("difference baseline with B1 (Table 14)", "diff_b1"), ("difference baseline with PPG2ABP", "diff_ppg2abp"),
+                       ("difference baseline with UniCardio", "diff_unicardio"), ("`p1_ppg`: reading with its PPG", "p1_ppg")):
+        cells_ = []
+        for d0, g in zip(base, gaps):
+            if (R / F / run / f"past_g{g}.json").exists():
+                d = load(f"{F}/{run}/past_g{g}")
+                assert d["n"] == d0["n"], (run, g)
+                cells_.append(num(d["metrics"]["map"]["mae"]))
+            else:
+                cells_.append("–")
+        rows.append([label] + cells_)
+    table("Table 26. The difference baselines by the age of the newest reading, readings from the past only: MAP MAE "
+          "(mmHg; – = not evaluated)", ["Age of the newest reading, at least"] + ages, rows)
+
+    def cols(m):
+        return ([num(m["sbp"]["mae"]), f"{sign(m['sbp']['me'])} ± {m['sbp']['sd']:.2f}",
+                 num(m["dbp"]["mae"]), f"{sign(m['dbp']['me'])} ± {m['dbp']['sd']:.2f}", num(m["map"]["mae"])])
+
+    rows = []
+    fx = {f: load(f"{A}/{f}/fixed") for f in ("diff_b1", "diff_ppg2abp", "diff_unicardio")}
+    p30 = {f: load(f"{A}/{f}/past_g30") for f in ("diff_b1", "diff_ppg2abp", "diff_unicardio", "p1_ppg")}
+    assert all(d["n"] == 666 for d in fx.values()) and all(d["n"] == 365 for d in p30.values())
+    cal, old = "random segment of the calibration set", "newest, at least 5 minutes old"
+    for f, label in (("diff_b1", "B1"), ("diff_ppg2abp", "PPG2ABP"), ("diff_unicardio", "UniCardio")):
+        rows.append(["none", f"{label} alone", "666"] + cols(fx[f]["ppg_only"]))
+    for f, label in (("diff_b1", "B1"), ("diff_ppg2abp", "PPG2ABP"), ("diff_unicardio", "UniCardio")):
+        rows.append([cal, f"difference baseline with {label}", "666"] + cols(fx[f]["metrics"]))
+    rows.append([cal, "`r1_ppg`: reading with its PPG (Table 21)", "666"] + cols(load(f"{A}/r1_ppg/fixed")["metrics"]))
+    rows.append([old, "hold: the reading shown unchanged", "365"] + cols(p30["p1_ppg"]["hold"]))
+    for f, label in (("diff_b1", "B1"), ("diff_ppg2abp", "PPG2ABP"), ("diff_unicardio", "UniCardio")):
+        rows.append([old, f"difference baseline with {label}", "365"] + cols(p30[f]["metrics"]))
+    rows.append([old, "`p1_ppg`: reading with its PPG (Table 22)", "365"] + cols(p30["p1_ppg"]["metrics"]))
+    table("Table 27. PulseDB's AAMI test with the models of other groups (mmHg; ME = mean error, SD of the error)",
+          ["Reading", "Model", "Segments", "SBP MAE", "SBP ME ± SD", "DBP MAE", "DBP ME ± SD", "MAP MAE"], rows, text_columns=3)
+
+    rp = load("outside_repro/unicardio_own_data")
+    paper = rp["paper_table1_ppg_to_bp"]["UniCardio"]
+    rows = [["its paper, Table 1", "–", "–", "–", num(paper["mae"]), num(paper["rmse"]), num(paper["min_mae"])] + ["–"] * 6]
+    for key, data, sampler in (("A batch.pth, 50-step (their test script)", "their test batch (`batch.pth`)", "50 steps"),
+                               ("A batch.pth, 6-step, borrow 0", "their test batch (`batch.pth`)", "6 steps"),
+                               ("B their test split, 6-step", "their test split", "6 steps"),
+                               ("C our test, first 4 s, 6-step (their const)", "our test, first 4 s of each segment", "6 steps")):
+        m = rp["runs"][key]
+        const = m["const_mae_with_our_train_const"]["map"] if key.startswith("C") else m["map"]["const_mae"]
+        rows.append([data, f"{m['n']:,}", sampler, str(m["draws"]), num(m["wave_mae"]), num(m["wave_rmse"]),
+                     num(m["wave_min_mae_1s"]), num(m["wave_mae_flat_const"]), num(m["sbp"]["mae"]), num(m["dbp"]["mae"]),
+                     num(m["map"]["mae"]), num(m["map"]["r"]), num(const)])
+    table("Table 28. UniCardio's released weights through our code (p2a/outside.py) on its authors' own data and on ours: "
+          "4 s windows (mmHg)",
+          ["Data", "Windows", "Sampler", "Draws", "Waveform MAE", "Waveform RMSE", "Waveform MAE, shift up to 1 s",
+           "Flat line at their training MAP", "SBP MAE", "DBP MAE", "MAP MAE", "MAP r",
+           "MAP MAE of the training mean (C: ours)"],
+          rows)
+
+
 if __name__ == "__main__":
     first_round()
     second_round()
@@ -424,3 +541,4 @@ if __name__ == "__main__":
     cuff_error()
     shape()
     aami()
+    outside_models()

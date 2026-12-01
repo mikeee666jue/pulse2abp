@@ -1,0 +1,109 @@
+{
+ "config": {
+  "data": "/data/user_data/USER/p2a/vital",
+  "split": "test",
+  "ckpt": "/data/user_data/USER/p2a/outside/runs/unicardio/best.pt",
+  "cal": "none",
+  "gap": null,
+  "refs": null,
+  "no_ref_ppg": false,
+  "blind": false,
+  "visible": "ppg",
+  "n": 7200,
+  "stride": 3,
+  "k": 19,
+  "steps": 50,
+  "draws": 3,
+  "keep": 48,
+  "bs": 256,
+  "workers": 8,
+  "seed": 0,
+  "out": "results/shape/unicardio.json"
+ },
+ "family": "stage1",
+ "mode": "gen",
+ "n": 2400,
+ "k": 19,
+ "draws_scored": 3,
+ "views": {
+  "single": {
+   "tmpl_rmse": 0.08760664115349452,
+   "tmpl_corr": 0.9731522798538208,
+   "upslope_ratio": 0.8903412620226542,
+   "hf_ratio": 0.6786512533823649,
+   "pp_ratio": 1.0264346202214558,
+   "rise_diff": 8.28013801574707,
+   "hr_diff": 0.0,
+   "tmpl_rmse_mean": 0.09594293435414632,
+   "no_beats": 0.0009722222222221891,
+   "notch_rate": 0.323320597410202,
+   "notch_rate_true": 0.5967891216278076,
+   "notch_kept": 0.3944614571922014,
+   "notch_invented": 0.17368776751520612,
+   "ppv_corr": 0.1024518120766822,
+   "ppv_mae": 34.81616083780924,
+   "ppv_median": 42.152242024739586,
+   "ppv_median_true": 7.641813278198242,
+   "hr_mae": 0.4771844844023387,
+   "frechet": 0.09245518470901841
+  },
+  "mean": {
+   "tmpl_rmse": 0.09436638653278351,
+   "tmpl_corr": 0.9656217098236084,
+   "upslope_ratio": 0.7732866406440735,
+   "hf_ratio": 0.35373401641845703,
+   "pp_ratio": 0.9389804601669312,
+   "rise_diff": 24.000003814697266,
+   "hr_diff": 0.0,
+   "tmpl_rmse_mean": 0.10253042727708817,
+   "no_beats": 0.0,
+   "notch_rate": 0.13281036913394928,
+   "notch_rate_true": 0.5967891216278076,
+   "notch_kept": 0.16596931659693165,
+   "notch_invented": 0.06935817805383022,
+   "ppv_corr": 0.2544327420890177,
+   "ppv_mae": 12.990724563598633,
+   "ppv_median": 18.440662384033203,
+   "ppv_median_true": 7.641813278198242,
+   "hr_mae": 0.3659191429615021,
+   "frechet": 0.26573479999397387
+  }
+ },
+ "truth": {
+  "n_beats": 10.0,
+  "hr": 71.42857360839844,
+  "pp": 53.12726593017578,
+  "ppv": 7.641813278198242,
+  "upslope": 770.735595703125,
+  "upslope_n": 14.824121475219727,
+  "rise": 0.14000000059604645,
+  "notch_rate": 0.8181818127632141,
+  "notch_h": 0.2831535339355469,
+  "notch_t": 0.44565218687057495,
+  "hf": 0.025514408946037292,
+  "notch_rate_mean": 0.5967891216278076,
+  "no_beats": 0.0,
+  "frechet_floor": 0.020537253046714943
+ },
+ "ppg": {
+  "amp_variation_vs_true_ppv_corr": 0.3503078142895511,
+  "hr_mae": 0.6091897487640381
+ },
+ "numbers": {
+  "sbp": {
+   "mae": 19.376689910888672,
+   "me": 6.425882816314697,
+   "sd": 23.14517593383789
+  },
+  "dbp": {
+   "mae": 11.282723426818848,
+   "me": 5.393582344055176,
+   "sd": 12.832237243652344
+  },
+  "map": {
+   "mae": 13.08700942993164,
+   "me": 4.218519687652588,
+   "sd": 15.639699935913086
+  }
+ }
+}

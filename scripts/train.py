@@ -10,6 +10,8 @@ Examples
         --papagei-weights $PAPAGEI/weights/papagei_s.pt --out runs/m2_lora
     # M3  + calibration, both conditions dropped independently
     python scripts/train.py --data $DATA --mode gen --use-cal --out runs/m3
+    # another group's network, trained on our data with this loop (p2a/outside.py)
+    python scripts/train.py --data $DATA --mode reg --arch ppg2abp --outside-repo $OUTSIDE/MD-ViSCo --out $OUTSIDE/runs/ppg2abp
 """
 import argparse
 import copy
@@ -47,6 +49,9 @@ def get_args():
     p.add_argument("--lora-rank", type=int, default=8)
     p.add_argument("--enc-lr-mult", type=float, default=1.0, help="encoder learning-rate multiplier (try 0.1 for --encoder full)")
     p.add_argument("--base", type=int, default=64)
+    p.add_argument("--arch", choices=["unet", "ppg2abp"], default="unet",
+                   help="unet: this project's network. ppg2abp: the PPG2ABP networks from a clone of the MD-ViSCo repository")
+    p.add_argument("--outside-repo", default=None, help="for --arch other than unet: the clone of that group's repository")
     p.add_argument("--steps", type=int, default=100_000)
     p.add_argument("--bs", type=int, default=256)
     p.add_argument("--lr", type=float, default=2e-4)
@@ -61,11 +66,17 @@ def get_args():
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--resume", action="store_true",
                    help="continue from <out>/last.pt if it exists (jobs on a preemptible partition get killed and requeued)")
-    return p.parse_args()
+    a = p.parse_args()
+    if a.arch != "unet" and (a.mode != "reg" or a.use_cal or a.encoder != "none" or not a.outside_repo):
+        p.error(f"--arch {a.arch} is a regression network that sees the PPG alone: use --mode reg, no --use-cal, "
+                "no --encoder, and give --outside-repo")
+    return a
 
 
 # Settings that may differ between a checkpoint and the run that resumes it. Everything else must match.
-RESUME_FREE = {"resume", "out", "data", "workers", "val_every", "val_n", "val_k", "val_steps"}
+RESUME_FREE = {"resume", "out", "data", "workers", "val_every", "val_n", "val_k", "val_steps", "outside_repo"}
+# Settings added after the first runs, with the value those runs had, so that they can still be resumed.
+ADDED_LATER = {"arch": "unet"}
 
 
 # Model selection: best.pt is the checkpoint with the lowest value of this on the validation split.
@@ -84,12 +95,17 @@ def save_checkpoint(path, model, ema, args, step, opt=None, **extra):
     tmp.replace(path)
 
 
+def changed_settings(saved, now):
+    """Settings that differ between a checkpoint's arguments and this run's, as {name: (checkpoint, now)}."""
+    return {k: (saved.get(k, ADDED_LATER.get(k)), v) for k, v in now.items()
+            if k not in RESUME_FREE and saved.get(k, ADDED_LATER.get(k)) != v}
+
+
 def load_resume(path, model, ema, opt, args):
     """Load weights, EMA and optimizer state; return the step to continue from.
     Refuses to continue a run that was trained with different settings."""
     ck = torch.load(path, map_location="cpu", weights_only=False)
-    diff = {k: (ck["args"].get(k), v) for k, v in vars(args).items()
-            if k not in RESUME_FREE and ck["args"].get(k) != v}
+    diff = changed_settings(ck["args"], vars(args))
     if diff:
         raise SystemExit(f"--resume: {path} was trained with different settings, as (checkpoint, now): {diff}")
     model.load_state_dict(ck["model"])
@@ -159,6 +175,8 @@ def main():
             with amp:
                 if args.mode == "gen":
                     loss = training_loss(model, path, batch, args.p_drop_ppg, args.p_drop_cal)
+                elif hasattr(model, "training_loss"):     # another group's network, trained with its own loss
+                    loss = model.training_loss(batch["ppg"], batch["abp"])
                 else:
                     b = batch["ppg"].shape[0]
                     cal_on = batch["has_cal"] * (torch.rand(b, device=device) >= args.p_drop_cal).float()

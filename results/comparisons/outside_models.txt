@@ -1,0 +1,288 @@
+Models of other groups (Tables 23 to 27): PPG2ABP (the published architecture, trained by us on our
+training split, 15,000 steps) and UniCardio (the authors' released weights, not trained on our data; its
+fast sampler with 6 steps unless stated, 19 draws; three 4 s windows cross-faded into each 10 s segment).
+Each "A minus B" line is a difference on the same test segments with a 95% interval from a bootstrap
+over the test patients (1,000 resamples). Units are mmHg unless stated. The scripts read the saved
+predictions (*.npz) and the patient codes, which are not in this repository.
+
+===== 1. PPG alone, the 7,200 test segments of Table 3 =====
+Differences from B1 (point error only, since B1 and PPG2ABP give one prediction per segment):
+
+$ python scripts/steps_compare.py --data results/ids --files b1_s15k=results/n7200_k19_s50/b1_s15k.npz ppg2abp_s15k=results/n7200_k19_s50/ppg2abp_s15k.npz m1_s15k=results/n7200_k19_s50/m1_s15k.npz unicardio_ddim6=results/n7200_k19_s50/unicardio_ddim6.npz
+
+SBP: 7200 segments from 144 patients
+      b1_s15k, 1 draws: MAE 13.25  mean error -5.10
+   ppg2abp_s15k, 1 draws: MAE 13.63  mean error -7.54
+      m1_s15k, 19 draws: MAE 12.79  mean error -1.61  CRPS  8.93  coverage 0.864 (nominal 0.90)  width  50.8  mean draw SD 13.59  error SD 16.23
+   unicardio_ddim6, 19 draws: MAE 18.05  mean error +4.55  CRPS 14.65  coverage 0.471 (nominal 0.90)  width  31.0  mean draw SD  8.06  error SD 22.15
+   ppg2abp_s15k minus b1_s15k: MAE +0.380 [-0.049, +0.767]
+   m1_s15k minus b1_s15k: MAE -0.459 [-0.896, -0.046]
+   unicardio_ddim6 minus b1_s15k: MAE +4.798 [+3.511, +6.102]
+
+DBP: 7200 segments from 144 patients
+      b1_s15k, 1 draws: MAE  8.11  mean error -0.17
+   ppg2abp_s15k, 1 draws: MAE  8.17  mean error +2.46
+      m1_s15k, 19 draws: MAE  8.14  mean error -0.45  CRPS  5.66  coverage 0.864 (nominal 0.90)  width  32.6  mean draw SD  8.73  error SD 10.28
+   unicardio_ddim6, 19 draws: MAE 10.48  mean error +3.90  CRPS  8.75  coverage 0.418 (nominal 0.90)  width  16.5  mean draw SD  4.24  error SD 12.54
+   ppg2abp_s15k minus b1_s15k: MAE +0.062 [-0.306, +0.416]
+   m1_s15k minus b1_s15k: MAE +0.027 [-0.094, +0.151]
+   unicardio_ddim6 minus b1_s15k: MAE +2.371 [+1.676, +3.108]
+
+MAP: 7200 segments from 144 patients
+      b1_s15k, 1 draws: MAE  9.24  mean error -1.31
+   ppg2abp_s15k, 1 draws: MAE  8.99  mean error -0.31
+      m1_s15k, 19 draws: MAE  9.30  mean error -0.57  CRPS  6.46  coverage 0.860 (nominal 0.90)  width  36.3  mean draw SD  9.71  error SD 11.73
+   unicardio_ddim6, 19 draws: MAE 12.24  mean error +2.84  CRPS 10.18  coverage 0.409 (nominal 0.90)  width  17.1  mean draw SD  4.54  error SD 15.07
+   ppg2abp_s15k minus b1_s15k: MAE -0.256 [-0.487, -0.029]
+   m1_s15k minus b1_s15k: MAE +0.059 [-0.079, +0.191]
+   unicardio_ddim6 minus b1_s15k: MAE +2.994 [+2.145, +3.828]
+
+UniCardio against M1, both with 19 draws (point error of the mean, CRPS, coverage, width, spread):
+
+$ python scripts/steps_compare.py --data results/ids --files m1_s15k=results/n7200_k19_s50/m1_s15k.npz unicardio_ddim6=results/n7200_k19_s50/unicardio_ddim6.npz
+
+SBP: 7200 segments from 144 patients
+      m1_s15k, 19 draws: MAE 12.79  mean error -1.61  CRPS  8.93  coverage 0.864 (nominal 0.90)  width  50.8  mean draw SD 13.59  error SD 16.23
+   unicardio_ddim6, 19 draws: MAE 18.05  mean error +4.55  CRPS 14.65  coverage 0.471 (nominal 0.90)  width  31.0  mean draw SD  8.06  error SD 22.15
+   unicardio_ddim6 minus m1_s15k: MAE +5.257 [+4.153, +6.333]   CRPS +5.726 [+4.715, +6.728]   coverage -0.393 [-0.425, -0.361]   draw SD ratio 0.593
+
+DBP: 7200 segments from 144 patients
+      m1_s15k, 19 draws: MAE  8.14  mean error -0.45  CRPS  5.66  coverage 0.864 (nominal 0.90)  width  32.6  mean draw SD  8.73  error SD 10.28
+   unicardio_ddim6, 19 draws: MAE 10.48  mean error +3.90  CRPS  8.75  coverage 0.418 (nominal 0.90)  width  16.5  mean draw SD  4.24  error SD 12.54
+   unicardio_ddim6 minus m1_s15k: MAE +2.345 [+1.638, +3.047]   CRPS +3.083 [+2.403, +3.762]   coverage -0.446 [-0.479, -0.411]   draw SD ratio 0.486
+
+MAP: 7200 segments from 144 patients
+      m1_s15k, 19 draws: MAE  9.30  mean error -0.57  CRPS  6.46  coverage 0.860 (nominal 0.90)  width  36.3  mean draw SD  9.71  error SD 11.73
+   unicardio_ddim6, 19 draws: MAE 12.24  mean error +2.84  CRPS 10.18  coverage 0.409 (nominal 0.90)  width  17.1  mean draw SD  4.54  error SD 15.07
+   unicardio_ddim6 minus m1_s15k: MAE +2.935 [+2.155, +3.703]   CRPS +3.712 [+2.990, +4.447]   coverage -0.451 [-0.483, -0.419]   draw SD ratio 0.468
+
+===== 2. Waveform shape (Table 24), every third of the 7,200 test segments =====
+"unicardio" is the 50-step sampler of the authors' released test script, "unicardio_ddim6" the fast one.
+
+$ python scripts/shape_table.py --data results/ids --names b1_s15k m1_s15k ppg2abp_s15k unicardio_ddim6 unicardio --pairs ppg2abp_s15k/b1_s15k ppg2abp_s15k/m1_s15k:first unicardio_ddim6:first/b1_s15k unicardio_ddim6:first/m1_s15k:first unicardio_ddim6:mean/m1_s15k:mean unicardio_ddim6:first/ppg2abp_s15k unicardio:first/unicardio_ddim6:first unicardio:mean/unicardio_ddim6:mean unicardio:first/m1_s15k:first
+model                view        n     tmpl_rmse upslope_ratio      hf_ratio      pp_ratio    notch_rate    notch_kept      ppv_corr       frechet      SBP/DBP/MAP MAE
+b1_s15k              single   2400         0.091         1.025         0.669         0.937         0.228         0.321         0.251         0.418  13.36 / 8.07 / 9.30
+                     truth: notch in 0.597 of beats, share of power above 5 Hz 0.0255, median PPV 7.6%, Frechet floor 0.0205; PPG amplitude variation vs true PPV, rank correlation 0.350
+m1_s15k              single   2400         0.068         1.000         0.984         0.982         0.614         0.736         0.411         0.010  12.92 / 8.11 / 9.38
+m1_s15k              mean     2400         0.056         0.878         0.661         0.943         0.338         0.505         0.608         0.111  12.92 / 8.11 / 9.38
+                     truth: notch in 0.597 of beats, share of power above 5 Hz 0.0255, median PPV 7.6%, Frechet floor 0.0205; PPG amplitude variation vs true PPV, rank correlation 0.350
+ppg2abp_s15k         single   2400         0.070         0.897         0.607         0.839         0.237         0.346         0.229         0.247  13.68 / 8.12 / 9.00
+                     truth: notch in 0.597 of beats, share of power above 5 Hz 0.0255, median PPV 7.6%, Frechet floor 0.0205; PPG amplitude variation vs true PPV, rank correlation 0.350
+unicardio_ddim6      single   2400         0.087         0.972         0.595         1.012         0.829         0.957         0.142         0.127 18.04 / 10.39 / 12.22
+unicardio_ddim6      mean     2400         0.092         0.810         0.371         0.944         0.159         0.181         0.273         0.248 18.04 / 10.39 / 12.22
+                     truth: notch in 0.597 of beats, share of power above 5 Hz 0.0255, median PPV 7.6%, Frechet floor 0.0205; PPG amplitude variation vs true PPV, rank correlation 0.350
+unicardio            single   2400         0.088         0.890         0.679         1.026         0.323         0.394         0.102         0.092 19.38 / 11.28 / 13.09
+unicardio            mean     2400         0.094         0.773         0.354         0.939         0.133         0.166         0.254         0.266 19.38 / 11.28 / 13.09
+                     truth: notch in 0.597 of beats, share of power above 5 Hz 0.0255, median PPV 7.6%, Frechet floor 0.0205; PPG amplitude variation vs true PPV, rank correlation 0.350
+
+A minus B: difference of the medians over segments, 95% interval from a bootstrap over patients (1000 resamples)
+ppg2abp_s15k (single) minus b1_s15k (single): 2400 segments, 144 patients
+   tmpl_rmse      0.070 against 0.091:  -0.021 [-0.023, -0.018]
+   upslope_ratio  0.897 against 1.025:  -0.128 [-0.137, -0.118]
+   hf_ratio       0.607 against 0.669:  -0.062 [-0.091, -0.032]
+   pp_ratio       0.839 against 0.937:  -0.098 [-0.111, -0.085]
+ppg2abp_s15k (single) minus m1_s15k (first): 2400 segments, 144 patients
+   tmpl_rmse      0.070 against 0.067:  +0.003 [-0.002, +0.007]
+   upslope_ratio  0.897 against 1.002:  -0.105 [-0.117, -0.095]
+   hf_ratio       0.607 against 0.991:  -0.384 [-0.441, -0.344]
+   pp_ratio       0.839 against 0.979:  -0.141 [-0.152, -0.122]
+unicardio_ddim6 (first) minus b1_s15k (single): 2400 segments, 144 patients
+   tmpl_rmse      0.087 against 0.091:  -0.003 [-0.008, +0.001]
+   upslope_ratio  0.970 against 1.025:  -0.055 [-0.067, -0.042]
+   hf_ratio       0.606 against 0.669:  -0.063 [-0.114, -0.014]
+   pp_ratio       1.014 against 0.937:  +0.077 [+0.051, +0.106]
+unicardio_ddim6 (first) minus m1_s15k (first): 2400 segments, 144 patients
+   tmpl_rmse      0.087 against 0.067:  +0.020 [+0.017, +0.023]
+   upslope_ratio  0.970 against 1.002:  -0.032 [-0.046, -0.016]
+   hf_ratio       0.606 against 0.991:  -0.386 [-0.448, -0.331]
+   pp_ratio       1.014 against 0.979:  +0.035 [+0.012, +0.063]
+unicardio_ddim6 (mean) minus m1_s15k (mean): 2400 segments, 144 patients
+   tmpl_rmse      0.092 against 0.056:  +0.036 [+0.032, +0.039]
+   upslope_ratio  0.810 against 0.878:  -0.068 [-0.078, -0.054]
+   hf_ratio       0.371 against 0.661:  -0.290 [-0.327, -0.257]
+   pp_ratio       0.944 against 0.943:  +0.001 [-0.024, +0.027]
+unicardio_ddim6 (first) minus ppg2abp_s15k (single): 2400 segments, 144 patients
+   tmpl_rmse      0.087 against 0.070:  +0.017 [+0.013, +0.022]
+   upslope_ratio  0.970 against 0.897:  +0.073 [+0.064, +0.085]
+   hf_ratio       0.606 against 0.607:  -0.002 [-0.038, +0.034]
+   pp_ratio       1.014 against 0.839:  +0.175 [+0.151, +0.199]
+unicardio (first) minus unicardio_ddim6 (first): 2400 segments, 144 patients
+   tmpl_rmse      0.087 against 0.087:  -0.000 [-0.003, +0.002]
+   upslope_ratio  0.886 against 0.970:  -0.084 [-0.094, -0.074]
+   hf_ratio       0.676 against 0.606:  +0.070 [+0.045, +0.102]
+   pp_ratio       1.028 against 1.014:  +0.014 [-0.004, +0.032]
+unicardio (mean) minus unicardio_ddim6 (mean): 2400 segments, 144 patients
+   tmpl_rmse      0.094 against 0.092:  +0.003 [+0.001, +0.004]
+   upslope_ratio  0.773 against 0.810:  -0.037 [-0.043, -0.031]
+   hf_ratio       0.354 against 0.371:  -0.017 [-0.030, -0.001]
+   pp_ratio       0.939 against 0.944:  -0.005 [-0.017, +0.001]
+unicardio (first) minus m1_s15k (first): 2400 segments, 144 patients
+   tmpl_rmse      0.087 against 0.067:  +0.020 [+0.017, +0.023]
+   upslope_ratio  0.886 against 1.002:  -0.117 [-0.134, -0.097]
+   hf_ratio       0.676 against 0.991:  -0.316 [-0.379, -0.260]
+   pp_ratio       1.028 against 0.979:  +0.049 [+0.020, +0.082]
+
+===== 3. The subtraction baseline with each PPG-only model F: reading + F(PPG now) - F(PPG at the reading) =====
+Same-patient readings of Table 12 (UniCardio was not run on this setting):
+
+$ python scripts/steps_compare.py --data results/ids --files diff_b1=results/refcal/diff_b1/fixed.npz diff_ppg2abp=results/refcal/diff_ppg2abp/fixed.npz r1_ppg=results/refcal/r1_ppg/fixed.npz
+
+SBP: 7200 segments from 144 patients
+      diff_b1, 1 draws: MAE 11.46  mean error +0.16
+   diff_ppg2abp, 1 draws: MAE 11.92  mean error +0.22
+       r1_ppg, 1 draws: MAE  9.11  mean error -2.80
+   diff_ppg2abp minus diff_b1: MAE +0.459 [+0.246, +0.685]
+   r1_ppg minus diff_b1: MAE -2.357 [-2.774, -1.928]
+
+DBP: 7200 segments from 144 patients
+      diff_b1, 1 draws: MAE  6.34  mean error +0.01
+   diff_ppg2abp, 1 draws: MAE  6.28  mean error +0.02
+       r1_ppg, 1 draws: MAE  4.98  mean error +0.57
+   diff_ppg2abp minus diff_b1: MAE -0.056 [-0.181, +0.073]
+   r1_ppg minus diff_b1: MAE -1.356 [-1.594, -1.112]
+
+MAP: 7200 segments from 144 patients
+      diff_b1, 1 draws: MAE  7.76  mean error +0.08
+   diff_ppg2abp, 1 draws: MAE  7.97  mean error +0.09
+       r1_ppg, 1 draws: MAE  5.99  mean error -0.26
+   diff_ppg2abp minus diff_b1: MAE +0.212 [+0.054, +0.369]
+   r1_ppg minus diff_b1: MAE -1.770 [-2.050, -1.471]
+
+Readings from the past, by age (UniCardio only at 5 minutes):
+
+$ python scripts/staleness_table.py --data results/ids --runs p1_ppg --against diff_ppg2abp
+
+== p1_ppg, MAP MAE in mmHg
+ age G      n  minutes |   hold  model  blind |         model minus hold |        model minus blind |       minus diff_ppg2abp
+     1   5509      0.2 |   1.72   1.89   9.22 |     +0.17 [+0.07, +0.27] |     -7.33 [-8.05, -6.70] |     -0.14 [-0.24, -0.04]
+     3   6158      0.5 |   2.59   2.31   9.14 |     -0.28 [-0.42, -0.15] |     -6.83 [-7.52, -6.18] |     -0.30 [-0.39, -0.20]
+     6   6163      1.0 |   3.71   2.86   9.07 |     -0.84 [-1.02, -0.68] |     -6.20 [-6.89, -5.56] |     -0.40 [-0.50, -0.29]
+    15   6884      2.5 |   6.05   3.80   9.03 |     -2.25 [-2.60, -1.95] |     -5.23 [-5.91, -4.61] |     -0.83 [-0.98, -0.68]
+    30   6946      5.0 |   8.19   4.52   9.00 |     -3.66 [-4.16, -3.23] |     -4.48 [-5.10, -3.85] |     -1.36 [-1.60, -1.10]
+    60   6762     10.0 |   9.89   5.15   8.99 |     -4.74 [-5.31, -4.22] |     -3.84 [-4.51, -3.25] |     -1.81 [-2.10, -1.51]
+   120   6299     20.0 |  10.88   5.76   8.98 |     -5.12 [-5.72, -4.53] |     -3.22 [-3.84, -2.57] |     -1.87 [-2.20, -1.52]
+   240   5366     40.0 |  11.87   6.40   8.80 |     -5.47 [-6.24, -4.67] |     -2.40 [-3.02, -1.76] |     -2.16 [-2.62, -1.69]
+
+$ python scripts/staleness_table.py --data results/ids --runs p1_ppg --against diff_unicardio
+
+== p1_ppg, MAP MAE in mmHg
+ age G      n  minutes |   hold  model  blind |         model minus hold |        model minus blind |     minus diff_unicardio
+     1   5509      0.2 |   1.72   1.89   9.22 |     +0.17 [+0.07, +0.27] |     -7.33 [-8.05, -6.70] |      (other run missing)
+     3   6158      0.5 |   2.59   2.31   9.14 |     -0.28 [-0.41, -0.16] |     -6.83 [-7.46, -6.16] |      (other run missing)
+     6   6163      1.0 |   3.71   2.86   9.07 |     -0.84 [-1.02, -0.68] |     -6.20 [-6.91, -5.58] |      (other run missing)
+    15   6884      2.5 |   6.05   3.80   9.03 |     -2.25 [-2.56, -1.92] |     -5.23 [-5.91, -4.61] |      (other run missing)
+    30   6946      5.0 |   8.19   4.52   9.00 |     -3.66 [-4.15, -3.20] |     -4.48 [-5.14, -3.88] |     -3.87 [-4.42, -3.39]
+    60   6762     10.0 |   9.89   5.15   8.99 |     -4.74 [-5.31, -4.19] |     -3.84 [-4.49, -3.21] |      (other run missing)
+   120   6299     20.0 |  10.88   5.76   8.98 |     -5.12 [-5.71, -4.50] |     -3.22 [-3.83, -2.65] |      (other run missing)
+   240   5366     40.0 |  11.87   6.40   8.80 |     -5.47 [-6.32, -4.71] |     -2.40 [-3.05, -1.81] |      (other run missing)
+
+$ python scripts/staleness_table.py --data results/ids --runs p1_ppg --against diff_ppg2abp --quantity sbp
+
+== p1_ppg, SBP MAE in mmHg
+ age G      n  minutes |   hold  model  blind |         model minus hold |        model minus blind |       minus diff_ppg2abp
+     1   5509      0.2 |   2.16   2.62  12.98 |     +0.46 [+0.34, +0.58] |   -10.37 [-11.34, -9.53] |     +0.03 [-0.08, +0.15]
+     3   6158      0.5 |   3.39   3.30  12.89 |     -0.09 [-0.24, +0.06] |    -9.59 [-10.49, -8.70] |     -0.09 [-0.21, +0.02]
+     6   6163      1.0 |   4.92   4.23  12.82 |     -0.68 [-0.90, -0.48] |     -8.58 [-9.50, -7.74] |     -0.17 [-0.31, -0.03]
+    15   6884      2.5 |   8.19   5.76  12.71 |     -2.44 [-2.86, -2.07] |     -6.95 [-7.84, -6.12] |     -0.88 [-1.10, -0.68]
+    30   6946      5.0 |  11.23   6.89  12.67 |     -4.34 [-4.97, -3.78] |     -5.78 [-6.60, -4.97] |     -1.77 [-2.13, -1.41]
+    60   6762     10.0 |  13.51   7.71  12.64 |     -5.80 [-6.60, -5.05] |     -4.93 [-5.79, -4.15] |     -2.49 [-2.94, -2.02]
+   120   6299     20.0 |  14.92   8.58  12.59 |     -6.33 [-7.11, -5.54] |     -4.01 [-4.80, -3.22] |     -2.68 [-3.18, -2.15]
+   240   5366     40.0 |  16.25   9.19  12.28 |     -7.06 [-8.01, -6.11] |     -3.09 [-3.83, -2.35] |     -3.33 [-4.01, -2.63]
+
+$ python scripts/staleness_table.py --data results/ids --runs p1_ppg --against diff_unicardio --quantity sbp
+
+== p1_ppg, SBP MAE in mmHg
+ age G      n  minutes |   hold  model  blind |         model minus hold |        model minus blind |     minus diff_unicardio
+     1   5509      0.2 |   2.16   2.62  12.98 |     +0.46 [+0.34, +0.58] |   -10.37 [-11.34, -9.53] |      (other run missing)
+     3   6158      0.5 |   3.39   3.30  12.89 |     -0.09 [-0.24, +0.05] |    -9.59 [-10.51, -8.69] |      (other run missing)
+     6   6163      1.0 |   4.92   4.23  12.82 |     -0.68 [-0.90, -0.49] |     -8.58 [-9.64, -7.77] |      (other run missing)
+    15   6884      2.5 |   8.19   5.76  12.71 |     -2.44 [-2.81, -2.00] |     -6.95 [-7.86, -6.15] |      (other run missing)
+    30   6946      5.0 |  11.23   6.89  12.67 |     -4.34 [-4.98, -3.74] |     -5.78 [-6.65, -4.98] |     -6.27 [-7.07, -5.48]
+    60   6762     10.0 |  13.51   7.71  12.64 |     -5.80 [-6.59, -5.01] |     -4.93 [-5.69, -4.16] |      (other run missing)
+   120   6299     20.0 |  14.92   8.58  12.59 |     -6.33 [-7.10, -5.54] |     -4.01 [-4.77, -3.27] |      (other run missing)
+   240   5366     40.0 |  16.25   9.19  12.28 |     -7.06 [-7.99, -6.10] |     -3.09 [-3.88, -2.38] |      (other run missing)
+
+The three subtraction baselines against each other, reading at least 5 minutes old:
+
+$ python scripts/steps_compare.py --data results/ids --files diff_b1=results/refcal/diff_b1/past_g30.npz diff_ppg2abp=results/refcal/diff_ppg2abp/past_g30.npz diff_unicardio=results/refcal/diff_unicardio/past_g30.npz
+
+SBP: 6946 segments from 144 patients
+      diff_b1, 1 draws: MAE  8.36  mean error -0.21
+   diff_ppg2abp, 1 draws: MAE  8.66  mean error -0.36
+   diff_unicardio, 1 draws: MAE 13.16  mean error -0.81
+   diff_ppg2abp minus diff_b1: MAE +0.294 [+0.116, +0.460]
+   diff_unicardio minus diff_b1: MAE +4.798 [+4.187, +5.462]
+
+DBP: 6946 segments from 144 patients
+      diff_b1, 1 draws: MAE  4.78  mean error -0.04
+   diff_ppg2abp, 1 draws: MAE  4.66  mean error -0.13
+   diff_unicardio, 1 draws: MAE  6.43  mean error -0.31
+   diff_ppg2abp minus diff_b1: MAE -0.120 [-0.221, -0.011]
+   diff_unicardio minus diff_b1: MAE +1.657 [+1.359, +1.978]
+
+MAP: 6946 segments from 144 patients
+      diff_b1, 1 draws: MAE  5.82  mean error -0.10
+   diff_ppg2abp, 1 draws: MAE  5.88  mean error -0.22
+   diff_unicardio, 1 draws: MAE  8.39  mean error -0.52
+   diff_ppg2abp minus diff_b1: MAE +0.058 [-0.068, +0.185]
+   diff_unicardio minus diff_b1: MAE +2.573 [+2.145, +3.039]
+
+===== 4. PulseDB's AAMI test (Table 27), 666 segments of 116 patients =====
+The reading from a random segment of the patient's calibration set:
+
+$ python scripts/steps_compare.py --data results/ids --split aami --files r1_ppg=results/refcal_aami/r1_ppg/fixed.npz diff_b1=results/refcal_aami/diff_b1/fixed.npz diff_ppg2abp=results/refcal_aami/diff_ppg2abp/fixed.npz diff_unicardio=results/refcal_aami/diff_unicardio/fixed.npz
+
+SBP: 666 segments from 116 patients
+       r1_ppg, 1 draws: MAE 16.48  mean error -12.04
+      diff_b1, 1 draws: MAE 20.84  mean error -12.47
+   diff_ppg2abp, 1 draws: MAE 23.33  mean error -14.52
+   diff_unicardio, 1 draws: MAE 33.94  mean error -22.63
+   diff_b1 minus r1_ppg: MAE +4.363 [+3.296, +5.457]
+   diff_ppg2abp minus r1_ppg: MAE +6.853 [+5.499, +8.389]
+   diff_unicardio minus r1_ppg: MAE +17.461 [+14.882, +19.891]
+
+DBP: 666 segments from 116 patients
+       r1_ppg, 1 draws: MAE  8.49  mean error -4.50
+      diff_b1, 1 draws: MAE 11.35  mean error -6.39
+   diff_ppg2abp, 1 draws: MAE 12.13  mean error -7.49
+   diff_unicardio, 1 draws: MAE 16.64  mean error -11.44
+   diff_b1 minus r1_ppg: MAE +2.867 [+2.197, +3.540]
+   diff_ppg2abp minus r1_ppg: MAE +3.647 [+2.899, +4.406]
+   diff_unicardio minus r1_ppg: MAE +8.152 [+6.660, +9.551]
+
+MAP: 666 segments from 116 patients
+       r1_ppg, 1 draws: MAE 10.81  mean error -6.94
+      diff_b1, 1 draws: MAE 14.22  mean error -8.68
+   diff_ppg2abp, 1 draws: MAE 15.77  mean error -10.25
+   diff_unicardio, 1 draws: MAE 22.37  mean error -15.87
+   diff_b1 minus r1_ppg: MAE +3.414 [+2.648, +4.276]
+   diff_ppg2abp minus r1_ppg: MAE +4.963 [+4.001, +6.048]
+   diff_unicardio minus r1_ppg: MAE +11.567 [+9.739, +13.333]
+
+The newest reading from the calibration set, by age (UniCardio only at 5 minutes):
+
+$ python scripts/staleness_table.py --data results/ids --split aami --results results/refcal_aami --runs p1_ppg --against diff_ppg2abp
+
+== p1_ppg, MAP MAE in mmHg
+ age G      n  minutes |   hold  model  blind |         model minus hold |        model minus blind |       minus diff_ppg2abp
+     1    172      0.2 |   5.40   3.96  10.23 |     -1.44 [-2.39, -0.43] |     -6.27 [-7.90, -4.60] |     -0.42 [-1.20, +0.31]
+     3    318      0.5 |  12.01   6.36  11.73 |     -5.65 [-7.22, -4.13] |     -5.37 [-6.89, -3.87] |     -2.13 [-3.04, -1.34]
+     6    485      1.0 |  17.91   8.26  12.97 |    -9.65 [-12.30, -7.44] |     -4.71 [-6.29, -3.25] |     -3.66 [-4.84, -2.53]
+    15    403      2.5 |  20.46   8.86  12.92 |   -11.60 [-14.29, -8.94] |     -4.06 [-5.74, -2.38] |     -4.79 [-5.97, -3.64]
+    30    365      5.0 |  23.27   9.54  12.95 |  -13.74 [-16.75, -10.67] |     -3.42 [-5.15, -1.84] |     -5.88 [-7.28, -4.45]
+    60    320     10.0 |  26.46  10.87  13.43 |  -15.59 [-18.94, -12.34] |     -2.56 [-4.14, -0.97] |     -6.96 [-8.66, -5.38]
+   120    228     20.0 |  25.10  10.16  13.47 |  -14.94 [-19.18, -10.66] |     -3.31 [-5.10, -1.40] |    -7.61 [-10.24, -5.23]
+   240    156     40.0 |  26.97  12.67  14.24 |   -14.30 [-19.43, -9.31] |     -1.57 [-4.08, +0.68] |     -6.94 [-9.59, -4.52]
+
+$ python scripts/staleness_table.py --data results/ids --split aami --results results/refcal_aami --runs p1_ppg --against diff_unicardio
+
+== p1_ppg, MAP MAE in mmHg
+ age G      n  minutes |   hold  model  blind |         model minus hold |        model minus blind |     minus diff_unicardio
+     1    172      0.2 |   5.40   3.96  10.23 |     -1.44 [-2.39, -0.43] |     -6.27 [-7.90, -4.60] |      (other run missing)
+     3    318      0.5 |  12.01   6.36  11.73 |     -5.65 [-7.29, -4.11] |     -5.37 [-6.91, -3.87] |      (other run missing)
+     6    485      1.0 |  17.91   8.26  12.97 |    -9.65 [-12.28, -7.26] |     -4.71 [-6.21, -3.25] |      (other run missing)
+    15    403      2.5 |  20.46   8.86  12.92 |   -11.60 [-14.16, -9.02] |     -4.06 [-5.75, -2.35] |      (other run missing)
+    30    365      5.0 |  23.27   9.54  12.95 |  -13.74 [-16.56, -10.71] |     -3.42 [-5.22, -1.78] |   -12.25 [-14.90, -9.50]
+    60    320     10.0 |  26.46  10.87  13.43 |  -15.59 [-18.81, -12.30] |     -2.56 [-4.26, -0.91] |      (other run missing)
+   120    228     20.0 |  25.10  10.16  13.47 |  -14.94 [-19.22, -10.65] |     -3.31 [-5.34, -1.32] |      (other run missing)
+   240    156     40.0 |  26.97  12.67  14.24 |   -14.30 [-19.51, -9.45] |     -1.57 [-4.15, +0.70] |      (other run missing)

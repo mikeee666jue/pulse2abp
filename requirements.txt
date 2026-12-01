@@ -8,3 +8,7 @@ pytest
 tqdm
 matplotlib
 scikit-learn
+# only needed for the models of other groups (p2a/outside.py): their code imports these
+pyyaml
+hydra-core
+omegaconf

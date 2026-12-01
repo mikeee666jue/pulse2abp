@@ -15,6 +15,8 @@ The project has three stages, all in this repository:
    The same model as a generator, a reading with the error of a cuff, the shape of the waveform beyond
    SBP, DBP and MAP, and a test set we did not design (PulseDB's AAMI subset).
 
+Two models of other groups, PPG2ABP and UniCardio, are scored on the same segments for comparison.
+
 Course project for CMU 10-423/623 (Generative AI), fall 2026. **Work in progress:** the numbers below are
 results on one dataset, from one or two training runs per model.
 
@@ -24,6 +26,7 @@ Contents: [Main findings](#main-findings-so-far) ·
 [Results: the general model](#results-so-far-the-general-model) ·
 [Results: a reading with its PPG](#results-so-far-a-reading-together-with-its-ppg) ·
 [Results: generation, cuff error, shape, AAMI test](#results-so-far-generation-cuff-error-waveform-shape-and-an-outside-test) ·
+[Results: models of other groups](#results-so-far-models-of-other-groups) ·
 [Trained weights](#trained-weights) ·
 [Run it](#run-it) ·
 [Layout](#layout) ·
@@ -61,10 +64,15 @@ with their intervals.
   (Table 20).
 * **On PulseDB's AAMI test,** a test we did not design, the reading with its PPG lowers the systolic error
   from 20.8 (no reading) to 16.5 mmHg, and no model comes close to the device standard (Table 21).
+* **Models of other groups.** PPG2ABP, the published architecture trained on our split, is at 9.0, next
+  to our PPG-only models. UniCardio with its released weights is at 12.2 on our segments, although through
+  the same code it reproduces its paper's waveform error on its authors' data (8.47 against 8.37). The
+  model with the reading and its PPG stays ahead of the difference baseline built on either (Tables 23
+  to 28).
 
 Open: generation has not lowered the point error anywhere; what it adds is a spread and waveforms with
 the detail of real ones. The generators' intervals are too narrow on the AAMI test, no real cuff reading
-has been used, and no model of another group has been run on our segments.
+has been used, and each model of another group was run once, UniCardio only as released.
 
 ## Models
 
@@ -759,7 +767,8 @@ the full output is in `results/comparisons/refcal_generators.txt`, `refcal_secon
 * The "cuff" is still the arterial line's own SBP and DBP. The 8 mmHg error is Gaussian and independent for
   SBP and DBP; a real cuff's error is neither, and it differs between patients.
 * The generators use 19 draws and 50 sampling steps; their coverage depends on the number of steps (Table 5).
-* The difference baseline uses B1 as its PPG-only model. Another PPG-only model could make it stronger.
+* The difference baseline in this section uses B1 as its PPG-only model; Tables 25 to 27 try PPG2ABP and
+  UniCardio in its place.
 * Shape scores rest on our own beat and notch rules: a notch is a dip after the systolic peak followed by a
   rise of at least 0.5 mmHg and 2% of that beat's pulse pressure. By that rule the true waveform has a notch
   in 60% of beats. Pulse pressure variation is measured over one 10 s segment, about two breaths.
@@ -768,14 +777,183 @@ the full output is in `results/comparisons/refcal_generators.txt`, `refcal_secon
   segments (156 to 485). The test was not built for readings from the past, and ages there are lower bounds
   as on our test.
 
+## Results so far: models of other groups
+
+Two published models, scored on the same test segments with the same checker as ours:
+
+* **PPG2ABP** (Ibtehaz et al. 2022), the baseline most PPG-to-ABP papers compare with: an approximation
+  network followed by a refinement network. No weights were released, so we trained the published
+  architecture, using the PyTorch implementation in the MD-ViSCo repository (Meyer et al. 2026), on our
+  training split with our training loop and the 15,000 steps of `b1_s15k`. This is the published
+  architecture, not the published training. The kept checkpoint is from step 7,000.
+* **UniCardio** (Chen, Miao et al. 2025), a diffusion transformer over PPG, ECG and blood pressure, with
+  the authors' released weights and sampler and no training on our data. Its rows are a transfer result,
+  not a ranking of methods. It was trained on other recordings (the Cuffless BP set of the UCI
+  repository) and works on 4 s windows: each of our 10 s segments is cut into three windows that share
+  1 s, each window is sampled on its own, and the three are cross-faded over the shared second. Unless
+  stated, it runs with its fast sampler (6 steps, the setting of its paper).
+
+Each model is also used as the PPG-only model of the difference baseline (Tables 25 to 27). Table 28 checks
+that we run UniCardio as its authors do, on their own data. All tables are printed by
+`python scripts/results_table.py`.
+
+**Table 23. Models of other groups, PPG alone: the 7,200 test segments of Table 3 (mmHg)**
+
+| Model | Trained on | SBP MAE | DBP MAE | MAP MAE | MAP CRPS | MAP 90% coverage | Hypotension AUROC | Waveform MAE |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| B1, regression (Table 3) | our training split | 13.25 | 8.11 | 9.24 | – | – | 0.821 | 10.29 |
+| M1, diffusion (Table 3) | our training split | 12.79 | 8.14 | 9.30 | 6.46 | 0.860 | 0.800 | 10.26 |
+| PPG2ABP, published architecture | our training split, our recipe | 13.63 | 8.17 | 8.99 | – | – | 0.827 | 10.25 |
+| UniCardio, released weights, 6-step sampler | its authors' data only | 18.05 | 10.48 | 12.24 | 10.18 | 0.409 | 0.560 | 22.47 |
+
+**Table 24. Waveform shape of the models of other groups, the 2,400 segments of Table 20 (ratios are predicted over true; "one draw" is the average over three single draws)**
+
+| Model | Output | beat shape error | upstroke ratio | fine detail ratio | pulse pressure ratio | beats with a notch | true notches kept | PPV correlation | Frechet distance |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| B1, regression | its output | 0.091 | 1.025 | 0.669 | 0.937 | 0.228 | 0.321 | 0.251 | 0.418 |
+| M1, diffusion | one draw | 0.068 | 1.000 | 0.984 | 0.982 | 0.614 | 0.736 | 0.411 | 0.010 |
+| M1, diffusion | mean of 19 draws | 0.056 | 0.878 | 0.661 | 0.943 | 0.338 | 0.505 | 0.608 | 0.111 |
+| PPG2ABP | its output | 0.070 | 0.897 | 0.607 | 0.839 | 0.237 | 0.346 | 0.229 | 0.247 |
+| UniCardio, 6-step sampler | one draw | 0.087 | 0.972 | 0.595 | 1.012 | 0.829 | 0.957 | 0.142 | 0.127 |
+| UniCardio, 6-step sampler | mean of 19 draws | 0.092 | 0.810 | 0.371 | 0.944 | 0.159 | 0.181 | 0.273 | 0.248 |
+| UniCardio, 50-step sampler | one draw | 0.088 | 0.890 | 0.679 | 1.026 | 0.323 | 0.394 | 0.102 | 0.092 |
+| UniCardio, 50-step sampler | mean of 19 draws | 0.094 | 0.773 | 0.354 | 0.939 | 0.133 | 0.166 | 0.254 | 0.266 |
+| true waveform |  |  |  |  |  | 0.597 |  |  | 0.021 |
+
+**Table 25. The difference baseline, reading + F(PPG now) - F(PPG at the reading), with each PPG-only model F: the test segments (mmHg)**
+
+| Reading | Model | Segments | SBP MAE | DBP MAE | MAP MAE |
+|---|---|---|---:|---:|---:|
+| same-patient reading of Table 12 | B1 alone (first-round checkpoint) | 7,200 | 12.75 | 7.98 | 9.10 |
+| same-patient reading of Table 12 | PPG2ABP alone | 7,200 | 13.63 | 8.17 | 8.99 |
+| same-patient reading of Table 12 | difference baseline with B1 | 7,200 | 11.46 | 6.34 | 7.76 |
+| same-patient reading of Table 12 | difference baseline with PPG2ABP | 7,200 | 11.92 | 6.28 | 7.97 |
+| same-patient reading of Table 12 | `r1_ppg`: reading with its PPG | 7,200 | 9.11 | 4.98 | 5.99 |
+| reading at least 5 minutes old | hold: the reading shown unchanged | 6,946 | 11.23 | 6.09 | 8.19 |
+| reading at least 5 minutes old | B1 alone | 6,946 | 12.71 | 7.94 | 9.07 |
+| reading at least 5 minutes old | PPG2ABP alone | 6,946 | 13.56 | 8.12 | 8.94 |
+| reading at least 5 minutes old | UniCardio alone | 6,946 | 17.95 | 10.41 | 12.17 |
+| reading at least 5 minutes old | difference baseline with B1 | 6,946 | 8.36 | 4.78 | 5.82 |
+| reading at least 5 minutes old | difference baseline with PPG2ABP | 6,946 | 8.66 | 4.66 | 5.88 |
+| reading at least 5 minutes old | difference baseline with UniCardio | 6,946 | 13.16 | 6.43 | 8.39 |
+| reading at least 5 minutes old | `p1_num`: reading | 6,946 | 9.90 | 5.09 | 6.50 |
+| reading at least 5 minutes old | `p1_ppg`: reading with its PPG | 6,946 | 6.89 | 3.60 | 4.52 |
+
+**Table 26. The difference baselines by the age of the newest reading, readings from the past only: MAP MAE (mmHg; – = not evaluated)**
+
+| Age of the newest reading, at least | 10 s | 30 s | 1 min | 2.5 min | 5 min | 10 min | 20 min | 40 min |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| segments scored | 5,509 | 6,158 | 6,163 | 6,884 | 6,946 | 6,762 | 6,299 | 5,366 |
+| hold: the reading shown unchanged, no model | 1.72 | 2.59 | 3.71 | 6.05 | 8.19 | 9.89 | 10.88 | 11.87 |
+| difference baseline with B1 (Table 14) | 2.63 | 3.13 | 3.66 | 4.79 | 5.82 | 6.87 | 7.50 | 8.28 |
+| difference baseline with PPG2ABP | 2.03 | 2.61 | 3.27 | 4.62 | 5.88 | 6.96 | 7.63 | 8.56 |
+| difference baseline with UniCardio | – | – | – | – | 8.39 | – | – | – |
+| `p1_ppg`: reading with its PPG | 1.89 | 2.31 | 2.86 | 3.80 | 4.52 | 5.15 | 5.76 | 6.40 |
+
+**Table 27. PulseDB's AAMI test with the models of other groups (mmHg; ME = mean error, SD of the error)**
+
+| Reading | Model | Segments | SBP MAE | SBP ME ± SD | DBP MAE | DBP ME ± SD | MAP MAE |
+|---|---|---|---:|---:|---:|---:|---:|
+| none | B1 alone | 666 | 20.65 | -14.67 ± 23.27 | 11.39 | -6.01 ± 13.11 | 13.88 |
+| none | PPG2ABP alone | 666 | 24.85 | -20.99 ± 24.72 | 11.60 | -5.28 ± 13.62 | 15.24 |
+| none | UniCardio alone | 666 | 30.01 | -16.67 ± 33.31 | 15.16 | -7.69 ± 17.51 | 20.62 |
+| random segment of the calibration set | difference baseline with B1 | 666 | 20.84 | -12.47 ± 25.63 | 11.35 | -6.39 ± 13.70 | 14.22 |
+| random segment of the calibration set | difference baseline with PPG2ABP | 666 | 23.33 | -14.52 ± 27.63 | 12.13 | -7.49 ± 14.28 | 15.77 |
+| random segment of the calibration set | difference baseline with UniCardio | 666 | 33.94 | -22.63 ± 37.50 | 16.64 | -11.44 ± 18.19 | 22.37 |
+| random segment of the calibration set | `r1_ppg`: reading with its PPG (Table 21) | 666 | 16.48 | -12.04 ± 19.87 | 8.49 | -4.50 ± 10.93 | 10.81 |
+| newest, at least 5 minutes old | hold: the reading shown unchanged | 365 | 30.37 | -21.51 ± 31.02 | 17.80 | -12.60 ± 18.28 | 23.27 |
+| newest, at least 5 minutes old | difference baseline with B1 | 365 | 19.74 | -11.19 ± 22.60 | 10.99 | -5.80 ± 12.80 | 13.73 |
+| newest, at least 5 minutes old | difference baseline with PPG2ABP | 365 | 22.10 | -13.75 ± 24.22 | 12.18 | -7.60 ± 13.46 | 15.42 |
+| newest, at least 5 minutes old | difference baseline with UniCardio | 365 | 32.90 | -22.83 ± 34.65 | 16.44 | -11.15 ± 17.11 | 21.78 |
+| newest, at least 5 minutes old | `p1_ppg`: reading with its PPG (Table 22) | 365 | 14.65 | -9.52 ± 17.58 | 7.39 | -3.39 ± 9.73 | 9.54 |
+
+**Table 28. UniCardio's released weights through our code (p2a/outside.py) on its authors' own data and on ours: 4 s windows (mmHg)**
+
+| Data | Windows | Sampler | Draws | Waveform MAE | Waveform RMSE | Waveform MAE, shift up to 1 s | Flat line at their training MAP | SBP MAE | DBP MAE | MAP MAE | MAP r | MAP MAE of the training mean (C: ours) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| its paper, Table 1 | – | – | – | 8.37 | 10.15 | 7.54 | – | – | – | – | – | – |
+| their test batch (`batch.pth`) | 256 | 50 steps | 50 | 8.47 | 10.25 | 7.58 | 19.36 | 13.19 | 5.87 | 6.76 | 0.62 | 9.59 |
+| their test batch (`batch.pth`) | 256 | 6 steps | 19 | 8.70 | 10.51 | 7.83 | 19.36 | 13.84 | 6.83 | 7.07 | 0.59 | 9.59 |
+| their test split | 1,024 | 6 steps | 19 | 8.64 | 10.50 | 7.73 | 19.98 | 13.51 | 5.96 | 6.98 | 0.69 | 9.98 |
+| our test, first 4 s of each segment | 1,024 | 6 steps | 19 | 23.74 | 28.58 | 12.69 | 20.09 | 18.77 | 11.43 | 12.22 | 0.03 | 11.48 |
+
+### What the numbers show
+
+Differences are on the same segments with 95% intervals from a bootstrap over patients, MAP unless stated;
+the full output is in `results/comparisons/outside_models.txt`.
+
+* **PPG2ABP lands among our PPG-only models** (Table 23). Its MAP error is 8.99 against 9.24 for B1,
+  -0.256 [-0.487, -0.029]; on SBP +0.380 [-0.049, +0.767] and on DBP +0.062 [-0.306, +0.416], both
+  intervals including zero. It underestimates SBP by 7.5 mmHg on average (B1 by 5.1). A published
+  architecture trained on our data stays near the 9 mmHg of the PPG alone.
+* **UniCardio with its released weights does not carry over to our segments** (Table 23). Its MAP error
+  is 12.24: +2.994 [+2.145, +3.828] against B1 and +2.935 [+2.155, +3.703] against M1; on SBP
+  +5.257 [+4.153, +6.333] against M1. Its draws are too narrow for its error: the 90% interval for MAP
+  covers 0.41 of true values (M1 0.86; difference -0.451 [-0.483, -0.419]), and the SD of its draws is
+  0.47 of M1's. It ranks hypotensive segments at an AUROC of 0.560 (M1 0.800).
+* **The gap is not in how we run it** (Table 28). On its authors' held-out windows, through the same code,
+  its waveform MAE is 8.47 with the 50-step sampler of their test script, against 8.37 in their paper
+  (with up to 1 s of shift 7.58 against 7.54; RMSE 10.25 against 10.15). Our pressure scaling turns the
+  windows of their test batch back into the rows of their data file to 0.000 mmHg. With the fast sampler it
+  scores 8.70 on that batch and 8.64 on 1,024 windows of their test split. On the first 4 s of our segments
+  the same code scores 23.74, more than a flat line (20.09). Two things do not carry over. The level: its
+  MAP correlates with the true MAP at 0.03 on our windows against 0.69 on theirs, and its MAP error there
+  (12.22) is above that of always predicting our training mean (11.48). The timing: allowing a shift of up
+  to 1 s lowers its waveform error from 23.74 to 12.69 on our windows but only from 8.64 to 7.73 on theirs,
+  so its waves are out of step with our true waves. Their split is by window, so their test windows come
+  from recordings that are also in their training set; this check cannot tell how much of their
+  correlation that accounts for.
+* **Shape** (Table 24). PPG2ABP's output is smooth like B1's: a notch in 24% of beats (true 60%) and 0.61 of
+  the true power above 5 Hz. Against B1 its upstroke ratio is lower by 0.128 [0.118, 0.137] and its pulse
+  pressure ratio by 0.098 [0.085, 0.111]. One draw of UniCardio keeps less fine detail than one draw of M1
+  (-0.386 [-0.448, -0.331] with the fast sampler, -0.316 [-0.379, -0.260] with the 50-step one), and its
+  notch rate depends on the sampler: 83% of beats with the fast one, 32% with the 50-step one.
+* **The difference baseline with PPG2ABP is close to the one with B1; with UniCardio it is weaker**
+  (Tables 25 and 26). With PPG2ABP it is lower for fresh readings (2.03 against 2.63 at 10 s, 3.27 against
+  3.66 at 1 minute) and level or higher for older ones (+0.058 [-0.068, +0.185] at 5 minutes; 8.56 against
+  8.28 at 40 minutes); on the same-patient readings of Table 12 it is +0.212 [+0.054, +0.369]. Intervals
+  for the difference between the two baselines by age were computed only at 5 minutes. With UniCardio
+  the baseline is at 8.39 at 5 minutes, +2.573 [+2.145, +3.039] against the one with B1, and the reading
+  shown unchanged is at 8.19 (no interval). `p1_ppg` stays ahead of every baseline: minus the PPG2ABP one
+  -0.14 [-0.24, -0.04] at 10 s, -1.36 [-1.60, -1.10] at 5 minutes and -2.16 [-2.62, -1.69] at 40 minutes;
+  minus the UniCardio one -3.87 [-4.42, -3.39] at 5 minutes. On SBP at 5 minutes: -1.77 [-2.13, -1.41] and
+  -6.27 [-7.07, -5.48].
+* **On the AAMI test** (Table 27), `r1_ppg` is ahead of all three difference baselines: on MAP by
+  3.41 [2.65, 4.28] (B1), 4.96 [4.00, 6.05] (PPG2ABP) and 11.57 [9.74, 13.33] (UniCardio), on SBP by
+  4.36 [3.30, 5.46], 6.85 [5.50, 8.39] and 17.46 [14.88, 19.89]. With the newest reading at least 5 minutes
+  old, `p1_ppg` minus the PPG2ABP baseline is -5.88 [-7.28, -4.45] and minus the UniCardio baseline
+  -12.25 [-14.90, -9.50]. PPG2ABP alone underestimates SBP by 21.0 mmHg on this test (B1 by 14.7), and the
+  baseline with UniCardio has a higher error than UniCardio alone on the same segments (MAP 22.37 against
+  20.62; no interval).
+
+### Limits
+
+* PPG2ABP: one training run, with our optimiser, schedule and step budget instead of the published
+  training; the kept checkpoint is from step 7,000 of 15,000.
+* UniCardio: the released weights only, with no fine-tuning on our data. The three windows of a segment
+  are sampled independently and cross-faded, which can add beat-to-beat changes at the joins that the
+  pulse pressure variation (PPV) score of Table 24 picks up.
+* UniCardio's 50-step sampler was run only on the 2,400 segments of Table 24 (6.7 hours on one GPU). There
+  its SBP, DBP and MAP errors are 19.38, 11.28 and 13.09, against 18.04, 10.39 and 12.22 with the fast
+  sampler on the same segments (no interval).
+* 128 of UniCardio's 136,800 draws on the 7,200 segments (0.09%) have a value outside 20 to 300 mmHg
+  (lowest -626, highest 649); dropping them changes the MAE by at most 0.01.
+* The difference baseline with UniCardio was run only with the reading at least 5 minutes old and, on the
+  AAMI test, with the reading from a random calibration segment and at 5 minutes; with PPG2ABP at every
+  age.
+* Table 28 has no intervals. Its first two rows use the batch the authors ship with their test script:
+  249 of its 256 windows lie in the validation part of the split their training script makes, and the
+  other 7 occur more than once in their data file. The last row is the first 4 s of 1,024 of our 7,200
+  test segments.
+
 ## Trained weights
 
 The checkpoints behind these results are in a separate repository,
 [pulse2abp-checkpoints](https://github.com/mikeee666jue/pulse2abp-checkpoints): 28 files of 73 to 82 MB,
 covering B1, M1, M3 and the flow-matching runs (Tables 1 and 3), the general-model runs (Tables 6 to 11)
 and the eleven reference-model runs `r1_num` to `p3_ppg` of Tables 12 to 15. Not included: the PaPaGei
-arms, and so far the seven runs added in the section on generation, cuff error, shape and the AAMI test.
-Pass a file to `--ckpt` in the commands below.
+arms, PPG2ABP, and so far the seven runs added in the section on generation, cuff error, shape and the AAMI
+test. UniCardio's weights are its authors' (see Sources). Pass a file to `--ckpt` in the commands below.
 
 ## Run it
 
@@ -929,6 +1107,43 @@ AAMI test). `merge_splits.py` prints how many test patients also occur in the ot
 and ends with `MERGE_OK`. The self-tests are `python -m pytest tests/test_refcal.py tests/test_shape.py -q`;
 `P2A_SLOW=1` adds end-to-end runs on synthetic data.
 
+### Models of other groups
+
+    # their code, outside this repository, at the commits we used; the packages their code imports
+    export OUTSIDE=/path/to/outside
+    git clone https://github.com/thu-ml/UniCardio $OUTSIDE/UniCardio && git -C $OUTSIDE/UniCardio checkout 980e63b
+    git clone https://github.com/fr-meyer/MD-ViSCo $OUTSIDE/MD-ViSCo && git -C $OUTSIDE/MD-ViSCo checkout e8b3a7e
+    pip install pyyaml hydra-core omegaconf
+
+    # UniCardio: the folder linked under "Pretrained Model" in its README, as unicardio.zip, holds
+    # no_compress799.pth; this writes two checkpoints (50-step and 6-step sampler) and checks them
+    python scripts/outside_setup.py --repo $OUTSIDE/UniCardio --weights $OUTSIDE/weights/no_compress799.pth \
+        --out $OUTSIDE/runs --data $DATA
+    python scripts/evaluate.py --data $DATA --ckpt $OUTSIDE/runs/unicardio_ddim6/best.pt --n 7200 --k 19 \
+        --out results/n7200_k19_s50/unicardio_ddim6.json
+
+    # PPG2ABP, trained on our split
+    python scripts/train.py --data $DATA --mode reg --arch ppg2abp --outside-repo $OUTSIDE/MD-ViSCo \
+        --steps 15000 --val-every 1000 --val-n 2048 --out $OUTSIDE/runs/ppg2abp_s15k
+    python scripts/evaluate.py --data $DATA --ckpt $OUTSIDE/runs/ppg2abp_s15k/best.pt --n 7200 --k 19 \
+        --out results/n7200_k19_s50/ppg2abp_s15k.json
+
+    # either one as the PPG-only model of the difference baseline (Tables 25 to 27)
+    python scripts/diff_baseline.py --data $DATA --ckpt $OUTSIDE/runs/ppg2abp_s15k/best.pt --name diff_ppg2abp \
+        --like results/refcal/r1_ppg/fixed.npz results/refcal/p1_ppg/past_g*.npz
+
+    # Table 28: UniCardio on its authors' own data (Final_sig_combined.npy and batch.pth in the same zip)
+    python scripts/outside_repro_unicardio.py --zip $OUTSIDE/weights/unicardio.zip --repo $OUTSIDE/UniCardio \
+        --weights $OUTSIDE/weights/no_compress799.pth --data $DATA --out results/outside_repro/unicardio_own_data.json
+
+No file of either repository is in this one. The path of the clone is stored in the checkpoint and can be
+overridden with `P2A_OUTSIDE_UNICARDIO` or `P2A_OUTSIDE_PPG2ABP`. A checkpoint of either kind is used like
+any first-stage checkpoint by `evaluate.py`, `evaluate_shape.py` and `diff_baseline.py`; for UniCardio
+`--steps` has no effect, since its sampler is part of the checkpoint. `slurm/outside_setup.sbatch` fetches
+both repositories at those commits and the weights, and `slurm/outside_eval.sbatch` runs every evaluation of
+Tables 23 to 27. The self-test, with random weights on a CPU, is
+`UNICARDIO_REPO=$OUTSIDE/UniCardio MDVISCO_REPO=$OUTSIDE/MD-ViSCo python -m pytest tests/test_outside.py -q`.
+
 `slurm/` holds the job files we used to run all of this on a Slurm cluster, for example
 `sbatch slurm/train.sbatch --mode gen --out runs/m1`. Their partition, QoS, GPU and path lines are
 specific to that cluster.
@@ -953,15 +1168,18 @@ specific to that cluster.
                        network, loss, sampler, prediction
     p2a/shape.py       waveform shape: beat template, upstroke, dicrotic notch, power above 5 Hz, pulse
                        pressure variation, Frechet distance between sets of beats
+    p2a/outside.py     models of other groups behind the interface of a first-stage model: UniCardio (released
+                       weights, three 4 s windows cross-faded), PPG2ABP (networks from MD-ViSCo, our training)
     scripts/           prep_pulsedb.py, train.py, evaluate.py, information.py, make_synthetic.py,
                        reanalyze.py, steps_compare.py, pooled_noise.py, results_table.py;
                        general model: train_general.py, evaluate_general.py, compare_roots.py, gaps_table.py;
                        reference model: train_ref.py, evaluate_ref.py, add_segment_order.py,
                        staleness_table.py, segment_overlap.py, refgen_table.py, diff_baseline.py;
-                       shape: evaluate_shape.py, shape_table.py; AAMI test: merge_splits.py, export_ids.py
+                       shape: evaluate_shape.py, shape_table.py; AAMI test: merge_splits.py, export_ids.py;
+                       models of other groups: outside_setup.py, outside_repro_unicardio.py
     slurm/             job files for a Slurm cluster
-    tests/             test_core.py, test_general.py, test_refcal.py and test_shape.py (seconds),
-                       test_information.py (minutes)
+    tests/             test_core.py, test_general.py, test_refcal.py, test_shape.py and test_outside.py
+                       (seconds), test_information.py (minutes)
     results/           metric files of every evaluation; see results/README.md
     runs/              settings and training history of every run (checkpoints: see Trained weights)
 
@@ -1007,6 +1225,10 @@ specific to that cluster.
   beats). *Frechet distance* between the sets of predicted and true mean beats, with the distance between
   two random halves of the true beats as its floor. For a generator "one draw" averages the scores of three
   single draws, and "mean of 19 draws" scores the average waveform.
+* **Waveform MAE** (Tables 23 and 28) is the absolute difference between the mean of the draws and the true
+  waveform, sample by sample, averaged, in mmHg. In Table 28, "shift up to 1 s" takes for each window the
+  best time shift of the prediction against the truth (UniCardio's Min-MAE), the RMSE is computed per window
+  and averaged, and "MAP r" is the correlation between predicted and true MAP over windows.
 * The metric files also hold a `tracking_map` slope. We no longer use it: a constant prediction scores
   0.50 on it, so it cannot be read as "follows this share of a change".
 
@@ -1061,9 +1283,17 @@ percentile, median 97.9), and the checker agrees with the dataset's own labels t
 1.03 for DBP. No test patient occurs in our training, validation or test split, by patient code or by the
 number in the name; no calibration segment equals a test segment; the order script accepted both parts.
 
+Unit tests for the models of other groups (`tests/test_outside.py`, with both clones and random weights, on
+a CPU): the windows cover the segment and join back exactly; the window scaling is the authors' formula; a
+weights file that does not fit is refused; the checkpoints are read by the usual loader and scored by the
+usual prediction code; PPG2ABP's refinement loss does not reach the first network; a short training run
+resumes and is scored by `evaluate.py` and `evaluate_shape.py`; runs made before `--arch` existed still
+resume. On real data: UniCardio's released weights load into its code with no missing or extra weights, and
+through our wrapper they give its paper's waveform error on its authors' data (Table 28).
+
 Not done: MIMIC-III; tuning; more than two seeds, and more than one for most reference-model runs; a real
 cuff reading; PaPaGei as the reference encoder; a beat-timing score for generated PPG and ECG; a checkpoint
-rule that looks at gap filling; a model of another group on our segments.
+rule that looks at gap filling; UniCardio fine-tuned on our data; PPG2ABP with its published training.
 
 ## Sources
 
@@ -1075,5 +1305,10 @@ rule that looks at gap filling; a model of another group on our segments.
   patients", Scientific Data, 2022. https://vitaldb.net
 * PaPaGei: A. Pillai, D. Spathis, F. Kawsar, M. Malekzadeh, "PaPaGei: Open Foundation Models for Optical
   Physiological Signals", ICLR 2025. https://github.com/Nokia-Bell-Labs/papagei-foundation-model
+* UniCardio: Chen, Miao et al., 2025, arXiv:2505.22306. Code and released weights:
+  https://github.com/thu-ml/UniCardio (MIT licence).
+* PPG2ABP: N. Ibtehaz et al., 2022. We use the PyTorch implementation of its two networks in MD-ViSCo:
+  Meyer et al., 2026, https://github.com/fr-meyer/MD-ViSCo (MIT licence).
 
-PaPaGei's code and weights and the PulseDB data are external and are not included here.
+PaPaGei's code and weights, UniCardio's code and weights, MD-ViSCo's code and the PulseDB data are external
+and are not included here.

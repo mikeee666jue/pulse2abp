@@ -32,8 +32,11 @@ turns them into the tables of the main README.
 | `refcal/p1_num_seed1/`, `refcal/p1_ppg_seed1/` | the second training seed of `p1_num` and `p1_ppg`, the same `past_g` files |
 | `refcal/p1_ppg_gen*/` | the generators, 19 draws and 50 sampling steps: `past_g<G>.json` for G = 1, 6, 30, 60, 240, `fixed` and `other`, and for the 15,000-step runs also `far`, `past_g30_noise8`, `past_g30_numbers` (the reading without its PPG) and `past_g30_blind` |
 | `refcal/diff_b1/` | the difference baseline (`scripts/diff_baseline.py`) with B1 as its PPG-only model, on the segments and readings of `r1_ppg/fixed` and of the `past_g` files; `ppg_only` holds B1's own metrics on those segments |
-| `refcal_aami/<run>/` | the same file names on PulseDB's AAMI test subset (666 segments of 116 patients), with readings from its calibration subset: `fixed` = a random calibration segment of the patient, `past_g<G>` = the calibration segment nearest to G segments before the target |
-| `shape/<name>.json` | `scripts/evaluate_shape.py`: waveform shape on every third of the 7,200 test segments (`_g30`: models given a reading at least 30 segments old, 2,325 segments). `views.single` = the model's output, or single draws averaged over three; `views.mean` = the mean of 19 draws; `truth` describes the true waveforms; `numbers` has the SBP, DBP and MAP errors on the same segments |
+| `refcal/diff_ppg2abp/`, `refcal/diff_unicardio/` | the same with PPG2ABP (same files as `diff_b1`) and with UniCardio (`past_g30` only) as the PPG-only model |
+| `n7200_k19_s50/ppg2abp_s15k.json`, `n7200_k19_s50/unicardio_ddim6.json` | models of other groups (`p2a/outside.py`), PPG alone: PPG2ABP trained on our split for 15,000 steps; UniCardio with its authors' released weights and its 6-step sampler, three 4 s windows cross-faded per segment |
+| `outside_repro/unicardio_own_data.json` | `scripts/outside_repro_unicardio.py`: UniCardio through our wrapper on its authors' own test windows and on 4 s of our test segments; `runs` holds one entry per data set and sampler, `paper_table1_ppg_to_bp` the numbers its paper reports |
+| `refcal_aami/<run>/` | the same file names on PulseDB's AAMI test subset (666 segments of 116 patients), with readings from its calibration subset: `fixed` = a random calibration segment of the patient, `past_g<G>` = the calibration segment nearest to G segments before the target; `diff_ppg2abp/` has the same files as `diff_b1/`, `diff_unicardio/` only `fixed` and `past_g30` |
+| `shape/<name>.json` | `scripts/evaluate_shape.py`: waveform shape on every third of the 7,200 test segments (`_g30`: models given a reading at least 30 segments old, 2,325 segments). `views.single` = the model's output, or single draws averaged over three; `views.mean` = the mean of 19 draws; `truth` describes the true waveforms; `numbers` has the SBP, DBP and MAP errors on the same segments. `ppg2abp_s15k`, `unicardio_ddim6` and `unicardio` (UniCardio's 50-step sampler) are the models of other groups |
 
 Settings: files directly in `results/` use 20,000 test segments and 39 draws per segment. The folders
 `n7200_k19_s<steps>/` use 7,200 test segments, 19 draws and the stated number of sampling steps. The 7,200
@@ -80,7 +83,8 @@ prediction scores 0.50); the main README uses pulse-following from `reanalysis_m
   evaluation scripts write the draws again, and `--data` can point at the prepared dataset instead of
   `results/ids`.
 * Checkpoints: in [pulse2abp-checkpoints](https://github.com/mikeee666jue/pulse2abp-checkpoints), except the
-  PaPaGei arms and, so far, `p1_num_seed1`, `p1_ppg_seed1`, `p1_ppg_robust` and the four generators.
+  PaPaGei arms, PPG2ABP and, so far, `p1_num_seed1`, `p1_ppg_seed1`, `p1_ppg_robust` and the four
+  generators. UniCardio's weights are its authors' (https://github.com/thu-ml/UniCardio).
 
 In `config` and `train_args` the cluster account name inside the data path has been replaced by `USER`.
 Nothing else in these files was edited.

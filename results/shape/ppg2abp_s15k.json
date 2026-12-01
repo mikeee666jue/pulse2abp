@@ -1,0 +1,88 @@
+{
+ "config": {
+  "data": "/data/user_data/USER/p2a/vital",
+  "split": "test",
+  "ckpt": "/data/user_data/USER/p2a/outside/runs/ppg2abp_s15k/best.pt",
+  "cal": "none",
+  "gap": null,
+  "refs": null,
+  "no_ref_ppg": false,
+  "blind": false,
+  "visible": "ppg",
+  "n": 7200,
+  "stride": 3,
+  "k": 19,
+  "steps": 50,
+  "draws": 3,
+  "keep": 48,
+  "bs": 256,
+  "workers": 8,
+  "seed": 0,
+  "out": "results/shape/ppg2abp_s15k.json"
+ },
+ "family": "stage1",
+ "mode": "reg",
+ "n": 2400,
+ "k": 1,
+ "draws_scored": 1,
+ "views": {
+  "single": {
+   "tmpl_rmse": 0.07000051438808441,
+   "tmpl_corr": 0.9804894328117371,
+   "upslope_ratio": 0.897171676158905,
+   "hf_ratio": 0.6073378324508667,
+   "pp_ratio": 0.838817834854126,
+   "rise_diff": 15.11111068725586,
+   "hr_diff": 0.0,
+   "tmpl_rmse_mean": 0.07886704802513123,
+   "no_beats": 0.0,
+   "notch_rate": 0.23705504834651947,
+   "notch_rate_true": 0.5967891216278076,
+   "notch_kept": 0.3458856345885635,
+   "notch_invented": 0.047619047619047616,
+   "ppv_corr": 0.2286680865743206,
+   "ppv_mae": 6.840455055236816,
+   "ppv_median": 11.364568710327148,
+   "ppv_median_true": 7.641813278198242,
+   "hr_mae": 0.34806814789772034,
+   "frechet": 0.24676300511157678
+  }
+ },
+ "truth": {
+  "n_beats": 10.0,
+  "hr": 71.42857360839844,
+  "pp": 53.12726593017578,
+  "ppv": 7.641813278198242,
+  "upslope": 770.735595703125,
+  "upslope_n": 14.824121475219727,
+  "rise": 0.14000000059604645,
+  "notch_rate": 0.8181818127632141,
+  "notch_h": 0.2831535339355469,
+  "notch_t": 0.44565218687057495,
+  "hf": 0.025514408946037292,
+  "notch_rate_mean": 0.5967891216278076,
+  "no_beats": 0.0,
+  "frechet_floor": 0.02053725304437881
+ },
+ "ppg": {
+  "amp_variation_vs_true_ppv_corr": 0.3503078142895511,
+  "hr_mae": 0.6091897487640381
+ },
+ "numbers": {
+  "sbp": {
+   "mae": 13.67792797088623,
+   "me": -7.514740467071533,
+   "sd": 15.719934463500977
+  },
+  "dbp": {
+   "mae": 8.116622924804688,
+   "me": 2.4314208030700684,
+   "sd": 9.966259002685547
+  },
+  "map": {
+   "mae": 8.99707317352295,
+   "me": -0.2915486991405487,
+   "sd": 11.274481773376465
+  }
+ }
+}

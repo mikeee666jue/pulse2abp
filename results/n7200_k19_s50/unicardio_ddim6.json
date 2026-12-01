@@ -1,0 +1,69 @@
+{
+ "config": {
+  "data": "/data/user_data/USER/p2a/vital",
+  "split": "test",
+  "train_split": "train",
+  "ckpt": "/data/user_data/USER/p2a/outside/runs/unicardio_ddim6/best.pt",
+  "baselines_only": false,
+  "cal": "none",
+  "ppg": "clean",
+  "n": 7200,
+  "k": 19,
+  "steps": 50,
+  "w_ppg": 1.0,
+  "w_cal": 1.0,
+  "bs": 512,
+  "workers": 8,
+  "seed": 0,
+  "no_ema": false,
+  "save_waves": 0,
+  "out": "results/n7200_k19_s50/unicardio_ddim6.json"
+ },
+ "n": 7200,
+ "train_args": {
+  "arch": "unicardio",
+  "outside_repo": "/data/user_data/USER/p2a/outside/UniCardio",
+  "mode": "gen",
+  "use_cal": false,
+  "encoder": "none",
+  "path": "cosine",
+  "uc_sampler": "ddim",
+  "uc_steps": 6,
+  "uc_win_bs": 32
+ },
+ "metrics": {
+  "sbp": {
+   "mae": 18.04912567138672,
+   "me": 4.5494065284729,
+   "sd": 22.145544052124023,
+   "crps": 14.651184427752131,
+   "cov90": 0.47069444444444447,
+   "cov90_nominal": 0.9,
+   "width90": 31.022045135498047
+  },
+  "dbp": {
+   "mae": 10.481975555419922,
+   "me": 3.8951046466827393,
+   "sd": 12.542709350585938,
+   "crps": 8.747825958640487,
+   "cov90": 0.41847222222222225,
+   "cov90_nominal": 0.9,
+   "width90": 16.542884826660156
+  },
+  "map": {
+   "mae": 12.23559284210205,
+   "me": 2.843568801879883,
+   "sd": 15.074799537658691,
+   "crps": 10.17600002283861,
+   "cov90": 0.4091666666666667,
+   "cov90_nominal": 0.9,
+   "width90": 17.09589195251465
+  },
+  "hypo": {
+   "prevalence": 0.10875,
+   "auroc": 0.5596229165385448
+  }
+ },
+ "wave_mae": 22.4657039642334,
+ "flat_fraction": 0.0
+}

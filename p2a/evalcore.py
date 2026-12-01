@@ -13,6 +13,9 @@ from .unet1d import P2ANet
 def build_model(a, pretrained=True):
     """a: argparse namespace or dict of the training args (also stored inside every checkpoint)."""
     a = a if isinstance(a, dict) else vars(a)
+    if a.get("arch", "unet") != "unet":     # a model of another group behind the same interface (p2a/outside.py)
+        from .outside import build_outside
+        return build_outside(a)
     encoder = None
     if a["encoder"] != "none":
         from .encoders import PPGEncoder
@@ -43,7 +46,10 @@ def predict(model, args, loader, device, k=16, steps=50, w_ppg=1.0, w_cal=1.0, w
         cal = batch["cal"].to(device)
         has_cal = batch["has_cal"].to(device) if (with_cal and args["use_cal"]) else torch.zeros(len(ppg), device=device)
         with amp:
-            if args["mode"] == "gen":
+            if hasattr(model, "draw"):      # another group's generator with its own sampler; `steps` does not apply
+                draws = [model.draw(ppg, gen).float() for _ in range(k)]
+                waves = torch.cat(draws, dim=1)                      # (B, K, L)
+            elif args["mode"] == "gen":
                 draws = [sample(model, path, ppg, cal, has_cal, steps, w_ppg, w_cal, gen).float() for _ in range(k)]
                 waves = torch.cat(draws, dim=1)                      # (B, K, L)
             else:

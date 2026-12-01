@@ -1,0 +1,102 @@
+{
+ "config": {
+  "data": "/data/user_data/USER/p2a/vital",
+  "split": "test",
+  "ckpt": "/data/user_data/USER/p2a/outside/runs/unicardio_ddim6/best.pt",
+  "like": [
+   "results/refcal/p1_ppg/past_g30.npz"
+  ],
+  "name": "diff_unicardio",
+  "results": "results/refcal",
+  "k": 19,
+  "steps": 50,
+  "bs": 512,
+  "workers": 8,
+  "seed": 0
+ },
+ "like": "results/refcal/p1_ppg/past_g30.npz",
+ "n": 6946,
+ "ppg_only_args": {
+  "arch": "unicardio",
+  "outside_repo": "/data/user_data/USER/p2a/outside/UniCardio",
+  "mode": "gen",
+  "use_cal": false,
+  "encoder": "none",
+  "path": "cosine",
+  "uc_sampler": "ddim",
+  "uc_steps": 6,
+  "uc_win_bs": 32
+ },
+ "metrics": {
+  "sbp": {
+   "mae": 13.159165382385254,
+   "me": -0.8148341178894043,
+   "sd": 18.52450180053711,
+   "crps": 13.159166190523322,
+   "cov90": NaN,
+   "cov90_nominal": NaN,
+   "width90": 0.0
+  },
+  "dbp": {
+   "mae": 6.432742118835449,
+   "me": -0.30890777707099915,
+   "sd": 9.383480072021484,
+   "crps": 6.4327420372802315,
+   "cov90": NaN,
+   "cov90_nominal": NaN,
+   "width90": 0.0
+  },
+  "map": {
+   "mae": 8.393733024597168,
+   "me": -0.5174129009246826,
+   "sd": 12.156929969787598,
+   "crps": 8.393733339010382,
+   "cov90": NaN,
+   "cov90_nominal": NaN,
+   "width90": 0.0
+  },
+  "hypo": {
+   "prevalence": 0.10610423265188598,
+   "auroc": 0.873712667718961
+  },
+  "tracking_map": {
+   "slope": 0.04352729823750352,
+   "corr": 0.11088661153593098,
+   "n": 6946,
+   "mean_abs_change": 8.185054779052734
+  }
+ },
+ "ppg_only": {
+  "sbp": {
+   "mae": 17.946765899658203,
+   "me": 4.513488292694092,
+   "sd": 22.017871856689453,
+   "crps": 17.946766488393514,
+   "cov90": NaN,
+   "cov90_nominal": NaN,
+   "width90": 0.0
+  },
+  "dbp": {
+   "mae": 10.413923263549805,
+   "me": 3.8502116203308105,
+   "sd": 12.44194507598877,
+   "crps": 10.413923495858608,
+   "cov90": NaN,
+   "cov90_nominal": NaN,
+   "width90": 0.0
+  },
+  "map": {
+   "mae": 12.167348861694336,
+   "me": 2.8052423000335693,
+   "sd": 14.993247032165527,
+   "crps": 12.167348292729987,
+   "cov90": NaN,
+   "cov90_nominal": NaN,
+   "width90": 0.0
+  },
+  "hypo": {
+   "prevalence": 0.10610423265188598,
+   "auroc": 0.5489597649317651
+  }
+ }
+}
