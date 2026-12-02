@@ -949,11 +949,13 @@ the full output is in `results/comparisons/outside_models.txt`.
 ## Trained weights
 
 The checkpoints behind these results are in a separate repository,
-[pulse2abp-checkpoints](https://github.com/mikeee666jue/pulse2abp-checkpoints): 28 files of 73 to 82 MB,
-covering B1, M1, M3 and the flow-matching runs (Tables 1 and 3), the general-model runs (Tables 6 to 11)
-and the eleven reference-model runs `r1_num` to `p3_ppg` of Tables 12 to 15. Not included: the PaPaGei
-arms, PPG2ABP, and so far the seven runs added in the section on generation, cuff error, shape and the AAMI
-test. UniCardio's weights are its authors' (see Sources). Pass a file to `--ckpt` in the commands below.
+[pulse2abp-checkpoints](https://github.com/mikeee666jue/pulse2abp-checkpoints): 35 files of 73 to 82 MB,
+covering B1, M1, M3 and the flow-matching runs (Tables 1 and 3), the general-model runs (Tables 6 to 11),
+the eleven reference-model runs `r1_num` to `p3_ppg` of Tables 12 to 15, and the seven runs of the section
+on generation, cuff error, shape and the AAMI test (the second seeds, `p1_ppg_robust` and the four
+generators). Not included: the PaPaGei arms, and PPG2ABP, whose file of 165 MB is over GitHub's limit of
+100 MB per file. UniCardio's weights are its authors' (see Sources). Pass a file to `--ckpt` in the
+commands below.
 
 ## Run it
 

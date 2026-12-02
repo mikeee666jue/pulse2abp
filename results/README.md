@@ -83,8 +83,8 @@ prediction scores 0.50); the main README uses pulse-following from `reanalysis_m
   evaluation scripts write the draws again, and `--data` can point at the prepared dataset instead of
   `results/ids`.
 * Checkpoints: in [pulse2abp-checkpoints](https://github.com/mikeee666jue/pulse2abp-checkpoints), except the
-  PaPaGei arms, PPG2ABP and, so far, `p1_num_seed1`, `p1_ppg_seed1`, `p1_ppg_robust` and the four
-  generators. UniCardio's weights are its authors' (https://github.com/thu-ml/UniCardio).
+  PaPaGei arms and PPG2ABP (its file is over GitHub's limit of 100 MB). UniCardio's weights are its
+  authors' (https://github.com/thu-ml/UniCardio).
 
 In `config` and `train_args` the cluster account name inside the data path has been replaced by `USER`.
 Nothing else in these files was edited.
