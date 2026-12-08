@@ -1,5 +1,8 @@
 # pulse2abp
 
+Final project for CMU 10-423/623 Generative AI, Fall 2026 · Group 37 · Yujue Wang, Hadi Daher,
+Amirreza Hatamipour
+
 Sample arterial blood pressure (ABP) waveforms from the pulse signal (PPG), optionally given one earlier
 blood-pressure reading from the same patient (the "calibration"), and measure what the generator relies
 on when the pulse and the calibration disagree.
@@ -17,16 +20,17 @@ The project has three stages, all in this repository:
 
 Two models of other groups, PPG2ABP and UniCardio, are scored on the same segments for comparison.
 
-Course project for CMU 10-423/623 (Generative AI), fall 2026. **Work in progress:** the numbers below are
-results on one dataset, from one or two training runs per model.
+The numbers below are results on one dataset, from one or two training runs per model.
 
-Contents: [Main findings](#main-findings-so-far) ·
+Contents: [Code map](#code-map) ·
+[Third-party code](#third-party-code) ·
+[Main findings](#main-findings) ·
 [Models](#models) ·
-[Results: PPG to ABP](#results-so-far) ·
-[Results: the general model](#results-so-far-the-general-model) ·
-[Results: a reading with its PPG](#results-so-far-a-reading-together-with-its-ppg) ·
-[Results: generation, cuff error, shape, AAMI test](#results-so-far-generation-cuff-error-waveform-shape-and-an-outside-test) ·
-[Results: models of other groups](#results-so-far-models-of-other-groups) ·
+[Results: PPG to ABP](#results) ·
+[Results: the general model](#results-the-general-model) ·
+[Results: a reading with its PPG](#results-a-reading-together-with-its-ppg) ·
+[Results: generation, cuff error, shape, AAMI test](#results-generation-cuff-error-waveform-shape-and-an-outside-test) ·
+[Results: models of other groups](#results-models-of-other-groups) ·
 [Trained weights](#trained-weights) ·
 [Run it](#run-it) ·
 [Layout](#layout) ·
@@ -34,7 +38,114 @@ Contents: [Main findings](#main-findings-so-far) ·
 [What has been checked](#what-has-and-has-not-been-checked) ·
 [Sources](#sources)
 
-## Main findings so far
+## Code map
+
+Everything in `p2a/`, `scripts/`, `slurm/` and `tests/` was written for this project. Where the main
+pieces are (line numbers refer to the files in this repository):
+
+| Piece | File | Lines |
+|---|---|---|
+| 1D U-Net: time embedding, residual block, attention, the network | `p2a/unet1d.py` | 21–26, 29–46, 49–58, 61–145 |
+| Diffusion and flow-matching paths: `cosine` (v-prediction) and `linear` (rectified flow), one class | `p2a/diffusion.py` | 22–41 |
+| Generative loss, with the two conditions dropped at random | `p2a/diffusion.py` | 48–59 |
+| Two-weight guidance | `p2a/diffusion.py` | 62–78 |
+| Sampler: deterministic, DDIM with eta = 0 (Euler steps on the linear path) | `p2a/diffusion.py` | 81–93 |
+| Information estimate (what the pulse adds) | `p2a/diffusion.py` | 96–161 |
+| Regression L1 loss | `scripts/train.py` | 180–184 (loss dispatch 176–184) |
+| General model: network with three signal channels and a mask | `p2a/general.py` | 27–64 |
+| General model: loss on hidden samples (L1 for the regression twin at line 101), sampler, draws | `p2a/general.py` | 83–107, 114–137 |
+| General model: training masks | `p2a/masks.py` | 51–80 |
+| Reference model: dataset that pairs each segment with its readings | `p2a/refcal.py` | 46–220 |
+| Reference model: reference encoder and the network | `p2a/refcal.py` | 232–251, 254–383 |
+| Reference model: condition dropout, loss (L1 for the regressions at line 435), sampler, prediction | `p2a/refcal.py` | 410–440, 462–532 |
+| PaPaGei encoder wrapper with LoRA | `p2a/encoders.py` | 27–104 |
+| Wrapper for UniCardio: windows and cross-fade, the model, loading the released weights | `p2a/outside.py` | 71–96, 121–175, 178–194 |
+| Wrapper for PPG2ABP | `p2a/outside.py` | 200–255 |
+| BP checker: SBP, DBP and MAP from one waveform; batch version | `p2a/checker.py` | 17–39, 46–56 |
+| Metrics: CRPS, coverage, AUROC, the summary of one evaluation, the no-model forecasts | `p2a/metrics.py` | 12–28, 31–44, 47–54, 71–100, 105–117 |
+| Waveform shape scores and the Frechet distance between sets of beats | `p2a/shape.py` | 42–116, 144–187 |
+
+Every file:
+
+| File | Role |
+|---|---|
+| `p2a/__init__.py` | fixed conventions: 125 Hz, 1,250 samples, the pressure scale, the hypotension threshold |
+| `p2a/checker.py` | SBP, DBP and MAP from a waveform; the only place blood-pressure numbers are computed |
+| `p2a/corrupt.py` | PPG corruptions of known strength |
+| `p2a/data.py` | dataset, calibration pairing (the tests of Table 4 are pairing modes), synthetic data |
+| `p2a/diffusion.py` | noise paths, generative loss with condition dropout, two-weight guidance, sampler, information estimate |
+| `p2a/encoders.py` | PaPaGei as the conditioning encoder: frozen, LoRA, fully fine-tuned, random start |
+| `p2a/evalcore.py` | model construction and prediction shared by training and evaluation |
+| `p2a/gapfill.py` | gap fillers without a model: copy the neighbouring beat, straight line |
+| `p2a/general.py` | general model over ABP, PPG and ECG: network, loss on hidden samples, sampler, pointwise scores |
+| `p2a/masks.py` | general model: which samples are visible (whole signals, gaps, random training masks) |
+| `p2a/metrics.py` | MAE, CRPS, coverage, hypotension AUROC, the no-model forecasts |
+| `p2a/outside.py` | models of other groups behind the interface of a first-stage model: UniCardio, PPG2ABP |
+| `p2a/refcal.py` | reference model: dataset with the readings of each segment, network, loss, sampler, prediction |
+| `p2a/shape.py` | waveform shape: beat template, upstroke, dicrotic notch, power above 5 Hz, pulse pressure variation, Frechet distance |
+| `p2a/tri.py` | dataset with the ECG; synthetic data with an ECG |
+| `p2a/unet1d.py` | 1D U-Net shared by the regression baseline and the generator |
+| `scripts/prep_pulsedb.py` | convert a PulseDB subset file into the arrays the code trains on; prints a sanity report |
+| `scripts/make_synthetic.py` | small synthetic dataset for testing the code path |
+| `scripts/train.py` | train the regression (`--mode reg`), the generator (`--mode gen`; `--path linear` for flow matching), the PaPaGei arms (`--encoder`) or PPG2ABP (`--arch ppg2abp`) |
+| `scripts/evaluate.py` | score a first-stage checkpoint, or the no-model forecasts, on a split |
+| `scripts/information.py` | what the pulse adds to a generator that has a reading |
+| `scripts/reanalyze.py` | re-read saved draws: CRPS of a regression with one error bar, pulse- and calibration-following, differences between and within patients |
+| `scripts/pooled_noise.py` | does a generator's spread follow the quality of the pulse |
+| `scripts/steps_compare.py` | paired differences between evaluations of the same segments, with bootstrap intervals over patients |
+| `scripts/results_table.py` | prints every table of this README from the files in `results/` |
+| `scripts/train_general.py` | train the general model or its regression twin |
+| `scripts/evaluate_general.py` | general model: one cell of the signal grid, or one gap-filling condition |
+| `scripts/compare_roots.py` | check that the data folder with the ECG holds exactly the first-stage data plus the ECG |
+| `scripts/gaps_table.py` | tables of the gap experiment |
+| `scripts/train_ref.py` | train a reference model (a reading together with its PPG) |
+| `scripts/evaluate_ref.py` | score a reference model: same-patient, wrong, noisy or past readings |
+| `scripts/add_segment_order.py` | add the recording order and patient data of PulseDB's Info files to a data folder |
+| `scripts/pulsedb_info_segidx.py` | rebuild the recording order of the test segments from a PulseDB Info file and check it against our split |
+| `scripts/partner_gap.py` | how far apart in the recording a test segment and its first-stage calibration reading are |
+| `scripts/segment_overlap.py` | do neighbouring PulseDB segments share samples |
+| `scripts/staleness_table.py` | error by the age of the reading, with paired differences |
+| `scripts/refgen_table.py` | tables for the generative reference models |
+| `scripts/diff_baseline.py` | the difference baseline: reading + f(PPG now) − f(PPG at the reading), no training |
+| `scripts/evaluate_shape.py` | waveform shape scores for a checkpoint of any stage |
+| `scripts/shape_table.py` | table of the shape scores and paired differences |
+| `scripts/merge_splits.py` | join a test split with its calibration split (PulseDB's AAMI subsets) |
+| `scripts/export_ids.py` | copy the patient codes of a split for the comparison scripts |
+| `scripts/outside_setup.py` | turn UniCardio's released weights into checkpoints our scripts read; check and time them |
+| `scripts/outside_repro_unicardio.py` | UniCardio through our wrapper on its authors' own data (Table 28) |
+| `slurm/smoke.sbatch` | the synthetic self-test on one GPU |
+| `slurm/data.sbatch` | download the two VitalDB subset files of PulseDB and convert them |
+| `slurm/data_aami.sbatch` | download and convert PulseDB's AAMI test subset and its calibration subset |
+| `slurm/train.sbatch`, `slurm/train_general.sbatch`, `slurm/train_ref.sbatch` | one training run of each stage |
+| `slurm/eval.sbatch` | one evaluation call |
+| `slurm/evalgrid_n7200.sbatch` | the second-round evaluations on 7,200 test segments |
+| `slurm/evalgrid_general.sbatch`, `slurm/evalgaps_general.sbatch` | general model: the signal grid and the gap experiment for one run |
+| `slurm/evalref.sbatch` | reference model: the whole set of evaluations for a list of runs |
+| `slurm/evalshape.sbatch` | shape scores of the kept checkpoints |
+| `slurm/papagei_setup.sbatch` | fetch PaPaGei's code and weights and check that they load |
+| `slurm/outside_setup.sbatch` | fetch UniCardio and MD-ViSCo and UniCardio's weights; test and time the wrappers |
+| `slurm/outside_eval.sbatch` | every evaluation of the models of other groups |
+| `slurm/outside_repro.sbatch` | UniCardio on its authors' own data |
+
+`figures/poster/` holds the scripts and the two JSON files the poster figures are drawn from, and the
+figures; `figures/arch/` the architecture figure of the general model and its script. `tests/` holds the
+unit tests of every stage.
+
+## Third-party code
+
+No third-party code is copied into this repository. Three code bases of other groups are fetched when
+they are needed, into folders outside it or ignored by git, and imported from there:
+
+| Code | Used for | Source | How it is fetched |
+|---|---|---|---|
+| UniCardio | scored with its authors' released weights, without training (Tables 23 to 28) | https://github.com/thu-ml/UniCardio (MIT licence) | `slurm/outside_setup.sbatch` clones it at commit `980e63b` into `$OUTSIDE/UniCardio` and downloads the weights from the folder linked under "Pretrained Model" in its README; `p2a/outside.py` imports the network from that clone |
+| PPG2ABP, as implemented in MD-ViSCo | the published architecture, trained on our split with our training loop (Tables 23 to 27) | https://github.com/fr-meyer/MD-ViSCo | the same job file clones it at commit `e8b3a7e` into `$OUTSIDE/MD-ViSCo`; `scripts/train.py --arch ppg2abp --outside-repo $OUTSIDE/MD-ViSCo` imports its two networks through `p2a/outside.py` |
+| PaPaGei | pretrained PPG encoder of the M2 arms (Table 3) | https://github.com/Nokia-Bell-Labs/papagei-foundation-model, weights from https://zenodo.org/records/13983110 | `slurm/papagei_setup.sbatch` clones it into `ext/papagei-foundation-model` and downloads `papagei_s.pt`; `scripts/train.py --encoder ... --papagei-repo ... --papagei-weights ...` imports the encoder through `p2a/encoders.py` |
+
+The commands to do the same by hand are under [Run it](#run-it). The data (PulseDB) is not in the
+repository either.
+
+## Main findings
 
 Errors are mean absolute errors of mean pressure (MAP) in mmHg, on test patients that no model saw in
 training. Each line points to the table that holds the number; the result sections give the differences
@@ -185,7 +296,7 @@ Settings that define what these runs measure:
   the `p` runs the validation reading is 30 segments old (at least 5 minutes). The `_s45k` runs kept steps
   36,000 and 33,000.
 
-## Results so far
+## Results
 
 Data: the VitalDB part of PulseDB. Training uses 442,080 segments from 1,228 patients and validation
 23,400 segments from 65 further patients. The test set has 57,600 segments from 144 patients, none of
@@ -299,7 +410,7 @@ Each arm against M1 on the same segments, with intervals, is in `results/compari
   one with the lowest validation MAP CRPS. The second round uses a shorter schedule, which also shortens
   the learning-rate decay, so compare arms within a round.
 
-## Results so far: the general model
+## Results: the general model
 
 Data: the same VitalDB files converted again with the ECG. `scripts/compare_roots.py` confirmed that the
 patients, the PPG and the ABP equal the first-stage data, and no ECG segment was flat or held missing
@@ -405,7 +516,7 @@ output is in `results/comparisons/general_*.txt`.
   twice. There is no beat-timing score yet.
 * The fixed error bar is fitted on half of the test patients and scored on the other half.
 
-## Results so far: a reading together with its PPG
+## Results: a reading together with its PPG
 
 Data: the first-stage data, plus the recording order written by `scripts/add_segment_order.py`. Every model
 here returns one prediction per segment, so the tables give point errors only. Tables 12 to 15 are printed
@@ -553,7 +664,7 @@ and `refcal_staleness.txt` (Tables 14 and 15).
   (step 1,000 for `r1_num` and `r3_num`, 2,000 for `p1_num`), so their best point may lie before the first
   check. The runs with reference PPGs kept steps between 4,000 and 10,000.
 
-## Results so far: generation, cuff error, waveform shape and an outside test
+## Results: generation, cuff error, waveform shape and an outside test
 
 Same data and test segments as the previous section, five more questions. Does a generator given a past
 reading with its PPG say how far to trust it (Tables 16 and 17)? Does the by-age result hold when the
@@ -777,7 +888,7 @@ the full output is in `results/comparisons/refcal_generators.txt`, `refcal_secon
   segments (156 to 485). The test was not built for readings from the past, and ages there are lower bounds
   as on our test.
 
-## Results so far: models of other groups
+## Results: models of other groups
 
 Two published models, scored on the same test segments with the same checker as ours:
 
@@ -1178,12 +1289,20 @@ specific to that cluster.
                        reference model: train_ref.py, evaluate_ref.py, add_segment_order.py,
                        staleness_table.py, segment_overlap.py, refgen_table.py, diff_baseline.py;
                        shape: evaluate_shape.py, shape_table.py; AAMI test: merge_splits.py, export_ids.py;
-                       models of other groups: outside_setup.py, outside_repro_unicardio.py
+                       models of other groups: outside_setup.py, outside_repro_unicardio.py;
+                       recording order: pulsedb_info_segidx.py, partner_gap.py
     slurm/             job files for a Slurm cluster
     tests/             test_core.py, test_general.py, test_refcal.py, test_shape.py and test_outside.py
                        (seconds), test_information.py (minutes)
     results/           metric files of every evaluation; see results/README.md
     runs/              settings and training history of every run (checkpoints: see Trained weights)
+    figures/poster/    poster figures (fig1 to fig5, slides/) with make_figures.py and make_slide_figures.py,
+                       which draw them from poster_data.json and poster_data2.json; those two files are
+                       written by extract_poster_data.py and extract_poster_data2.py from results/ and
+                       from saved predictions that are not in this repository
+    figures/arch/      architecture figure of the general model and the script that draws it
+
+The per-file table is in the [Code map](#code-map).
 
 ## How to read the numbers
 
